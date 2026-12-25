@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
@@ -20,24 +20,10 @@ import PlayButton from './PlayButton';
 import { PlaybackMenuButton } from './timeline/PlaybackControls';
 import { useProxyStateMap } from '../../store/videoProxies';
 import { useLibraryStore } from '../../store/useLibraryStore';
+import { useElementSize } from '../../hooks/useElementSize';
 import { useShortcut, useShortcuts } from '../../hooks/useShortcuts';
 
 const HANDLE_WIDTH = 10;
-
-function useElementSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setSize({ width: entry.contentRect.width, height: entry.contentRect.height }),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, size] as const;
-}
 
 const FrameStrip = memo(function FrameStrip({ path }: { path: string }) {
   const strip = useMediaImage('sprite', path, true);

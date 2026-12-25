@@ -695,7 +695,7 @@ export function useLibraryActions(handleImageSelect?: (path: string, openInEdito
     }
   }, []);
 
-  const handleCreateAlbumItem = useCallback(async (name: string, type: 'album' | 'group') => {
+  const handleCreateAlbumItem = useCallback(async (name: string, type: 'album' | 'group' | 'book') => {
     const { albumTree } = useLibraryStore.getState();
     const { albumActionTarget } = useUIStore.getState();
     const target = albumActionTarget ? findAlbumItem(albumTree, albumActionTarget) : null;

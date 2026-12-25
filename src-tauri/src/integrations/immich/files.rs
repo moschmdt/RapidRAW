@@ -203,11 +203,7 @@ async fn fetch(
             .client
             .asset(asset_id)
             .await
-            .map(|asset| AssetDetails {
-                modified: asset.file_modified_at,
-                checksum: asset.checksum,
-                original_path: asset.original_path,
-            })
+            .map(|asset| AssetDetails::from(&asset))
             .unwrap_or_default(),
     };
     let partial = parent.join(format!(".{asset_id}{PARTIAL}"));
@@ -379,7 +375,11 @@ pub fn prune_cache_later(app_handle: &AppHandle, session: &Arc<Session>) {
     let app_handle = app_handle.clone();
     tauri::async_runtime::spawn_blocking(move || {
         prune_cache(&dir, limit, || {
-            Kept::new(crate::video::project_files::recent_media(&app_handle))
+            Kept::new(
+                crate::video::project_files::recent_media(&app_handle)
+                    .into_iter()
+                    .chain(crate::library::albums::book_originals(&app_handle)),
+            )
         })
     });
 }

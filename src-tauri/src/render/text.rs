@@ -564,6 +564,31 @@ pub struct TextBlock {
     left: f32,
     top: f32,
     outline: Vec<Segment>,
+    pub advance: f32,
+    ends: Vec<f32>,
+    pub units: f32,
+    pub ascender: f32,
+    pub descender: f32,
+}
+
+fn is_break_space(character: char) -> bool {
+    character.is_whitespace() && !matches!(character, '\u{a0}' | '\u{202f}')
+}
+
+fn is_ideographic(character: char) -> bool {
+    matches!(character, '\u{3041}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}' | '\u{ac00}'..='\u{d7a3}' | '\u{20000}'..='\u{3ffff}')
+}
+
+fn can_break(before: char, after: char) -> bool {
+    if is_break_space(after) {
+        return false;
+    }
+    is_break_space(before)
+        || (matches!(before, '-' | '\u{2010}' | '\u{2013}') && after.is_alphabetic())
+        || (is_ideographic(before) && (is_ideographic(after) || after.is_alphanumeric()))
+        || (is_ideographic(after)
+            && (before.is_alphanumeric()
+                || matches!(before, '、' | '。' | '，' | '！' | '？' | '」' | '）')))
 }
 
 impl TextBlock {
@@ -574,16 +599,17 @@ impl TextBlock {
             .ok_or_else(|| "No usable font found".to_string())?;
         let mut fonts = vec![primary];
         let mut glyphs = Vec::new();
-        for character in text
-            .chars()
-            .filter(|&character| !character.is_control() && !is_invisible(character))
-        {
+        for character in text.chars() {
+            if character.is_control() || is_invisible(character) {
+                glyphs.push(None);
+                continue;
+            }
             let found = fonts
                 .iter()
                 .enumerate()
                 .find_map(|(slot, font)| font.glyph(character).map(|glyph| (slot, glyph)))
                 .or_else(|| fallback_font(index, weight, character, &mut fonts));
-            glyphs.push(found.unwrap_or((0, GlyphId(0))));
+            glyphs.push(Some(found.unwrap_or((0, GlyphId(0)))));
         }
 
         let faces = fonts
@@ -592,6 +618,8 @@ impl TextBlock {
             .collect::<Option<Vec<Face>>>()
             .ok_or_else(|| "Font could not be read".to_string())?;
         let units = faces[0].units_per_em() as f32;
+        let ascender = f32::from(faces[0].ascender());
+        let descender = f32::from(faces[0].descender());
         let metrics: Vec<(Vec<u16>, f32)> = faces
             .iter()
             .map(|face| {
@@ -611,7 +639,12 @@ impl TextBlock {
         ];
         let mut pen = 0.0;
         let mut previous: Option<(usize, GlyphId)> = None;
-        for (slot, glyph) in glyphs {
+        let mut ends = Vec::with_capacity(glyphs.len());
+        for glyph in glyphs {
+            let Some((slot, glyph)) = glyph else {
+                ends.push(pen);
+                continue;
+            };
             let (face, (lookups, ratio)) = (&faces[slot], &metrics[slot]);
             if let Some((last_slot, last_glyph)) = previous
                 && last_slot == slot
@@ -630,6 +663,7 @@ impl TextBlock {
                 },
             );
             pen += face.glyph_hor_advance(glyph).map_or(0.0, f32::from) * ratio;
+            ends.push(pen);
             previous = Some((slot, glyph));
         }
 
@@ -641,6 +675,11 @@ impl TextBlock {
                 left: 0.0,
                 top: 0.0,
                 outline,
+                advance: pen,
+                ends,
+                units,
+                ascender,
+                descender,
             });
         }
         let (left, top) = (min_x.floor(), max_y.ceil());
@@ -650,7 +689,83 @@ impl TextBlock {
             left,
             top,
             outline,
+            advance: pen,
+            ends,
+            units,
+            ascender,
+            descender,
         })
+    }
+
+    pub fn wrap<'a>(&self, text: &'a str, max_advance: f32) -> Vec<&'a str> {
+        let characters: Vec<(usize, char)> = text.char_indices().collect();
+        let mut lines = Vec::new();
+        let (mut start, mut start_pen, mut at) = (0, 0.0, 0);
+        let mut opportunity = None;
+        while at < characters.len() {
+            let character = characters[at].1;
+            if at > start && can_break(characters[at - 1].1, character) {
+                opportunity = Some(at);
+            }
+            let overflows = self.ends[at] - start_pen > max_advance + 0.5;
+            if !overflows || at == start || is_break_space(character) {
+                at += 1;
+                continue;
+            }
+            let next = opportunity.take().unwrap_or(at);
+            lines.push(
+                text[characters[start].0..characters[next].0].trim_end_matches(is_break_space),
+            );
+            start = next;
+            start_pen = self.ends[next - 1];
+            at = next;
+        }
+        lines.push(&text[characters.get(start).map_or(0, |&(offset, _)| offset)..]);
+        lines
+    }
+
+    pub fn pdf_path(&self, x: f64, baseline: f64, scale: f64) -> String {
+        let at = |(px, py): Pt| {
+            format!(
+                "{:.3} {:.3}",
+                x + f64::from(px) * scale,
+                baseline + f64::from(py) * scale
+            )
+        };
+        let curve = |a: Pt, b: Pt, to: Pt| format!("{} {} {} c\n", at(a), at(b), at(to));
+        let mut path = String::new();
+        let mut last = None;
+        for segment in &self.outline {
+            let (from, to) = match *segment {
+                Segment::Line(from, to)
+                | Segment::Quad(from, _, to)
+                | Segment::Cubic(from, _, _, to) => (from, to),
+            };
+            if last != Some(from) {
+                if last.is_some() {
+                    path.push_str("h\n");
+                }
+                path.push_str(&format!("{} m\n", at(from)));
+            }
+            match *segment {
+                Segment::Line(..) => path.push_str(&format!("{} l\n", at(to))),
+                Segment::Quad(_, control, _) => {
+                    let toward = |end: Pt| {
+                        (
+                            end.0 + (control.0 - end.0) * 2.0 / 3.0,
+                            end.1 + (control.1 - end.1) * 2.0 / 3.0,
+                        )
+                    };
+                    path.push_str(&curve(toward(from), toward(to), to));
+                }
+                Segment::Cubic(_, first, second, _) => path.push_str(&curve(first, second, to)),
+            }
+            last = Some(to);
+        }
+        if last.is_some() {
+            path.push_str("h\nf\n");
+        }
+        path
     }
 
     pub fn fit(&self, max_size: u32) -> (u32, u32) {

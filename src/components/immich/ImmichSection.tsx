@@ -1,8 +1,9 @@
-import { ReactNode, useMemo } from 'react';
+import { MouseEvent, ReactNode, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import clsx from 'clsx';
 import {
   Album as AlbumIcon,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   CloudOff,
@@ -19,10 +20,13 @@ import { FolderTreeSort } from '../../types/settings';
 import { SortDirection } from '../../types/library';
 import { DEFAULT_OPEN_SECTIONS, toggleOpenSection, useSettingsStore } from '../../store/useSettingsStore';
 import { TextVariants, TextWeights } from '../../types/typography';
-import { IMMICH_UNASSIGNED_ID, ImmichAlbum, toImmichAlbumId } from '../../utils/immichApi';
+import { getImmichAlbumImages, IMMICH_UNASSIGNED_ID, ImmichAlbum, toImmichAlbumId } from '../../utils/immichApi';
+import { createAlbum, reportLibraryError } from '../../utils/libraryOps';
+import { useContextMenu } from '../../context/ContextMenuContext';
 import ImmichRow from './ImmichRow';
 import ImmichTimeline from './ImmichTimeline';
 import { useImmichStore } from '../../store/useImmichStore';
+import { isPhotoFile } from '../../store/videoIntegration';
 
 interface ImmichSectionProps {
   header: ReactNode;
@@ -54,6 +58,7 @@ export default function ImmichSection({
   showImageCounts,
 }: ImmichSectionProps) {
   const { t } = useTranslation();
+  const { showContextMenu } = useContextMenu();
   const { isConfigured, albums, isLoading, error, syncStatus, loadAlbums } = useImmichStore(
     useShallow((state) => ({
       isConfigured: state.isConfigured,
@@ -68,6 +73,25 @@ export default function ImmichSection({
   const sort = appSettings?.folderTreeSort;
   const openSections = appSettings?.openTreeSections ?? DEFAULT_OPEN_SECTIONS;
   const isAlbumsOpen = openSections.includes(ALBUMS_SECTION);
+
+  const createBook = async ({ id, albumName }: ImmichAlbum) => {
+    try {
+      const images = await getImmichAlbumImages(toImmichAlbumId(id));
+      const paths = images.map((image) => image.path).filter(isPhotoFile);
+      const bookId = await createAlbum(null, albumName, 'book', undefined, paths);
+      if (bookId) onSelectAlbum(bookId, albumName, paths);
+    } catch (err) {
+      reportLibraryError(err);
+    }
+  };
+
+  const handleAlbumContextMenu = (event: MouseEvent, album: ImmichAlbum) => {
+    event.preventDefault();
+    event.stopPropagation();
+    showContextMenu(event.clientX, event.clientY, [
+      { label: t('contextMenus.albums.newBookFromAlbum'), icon: BookOpen, onClick: () => void createBook(album) },
+    ]);
+  };
 
   const query = searchQuery.trim().toLowerCase();
   const visibleAlbums = useMemo(() => {
@@ -143,6 +167,7 @@ export default function ImmichSection({
                       showCount={showImageCounts}
                       dropId={toImmichAlbumId(album.id)}
                       isSelected={toImmichAlbumId(album.id) === selectedAlbumId}
+                      onContextMenu={(event) => handleAlbumContextMenu(event, album)}
                       onSelect={() => onSelectAlbum(toImmichAlbumId(album.id), album.albumName, [])}
                     />
                   ))}

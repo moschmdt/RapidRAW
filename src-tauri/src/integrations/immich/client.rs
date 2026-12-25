@@ -54,6 +54,10 @@ pub struct Asset {
     pub original_path: Option<String>,
     #[serde(default)]
     pub checksum: Option<String>,
+    #[serde(default)]
+    pub width: Option<u32>,
+    #[serde(default)]
+    pub height: Option<u32>,
 }
 
 #[derive(Deserialize, Serialize, Debug, Clone)]

@@ -138,8 +138,9 @@ export const removeFromAlbum = async (albumId: string, paths: string[]) => {
 export const createAlbum = async (
   parent: string | null,
   name: string,
-  kind: 'album' | 'group' | 'smart',
+  kind: 'album' | 'group' | 'smart' | 'book',
   rule?: string,
+  images: string[] = [],
 ) => {
   let id: string | null = null;
   let removed: unknown[] | null = null;
@@ -147,7 +148,7 @@ export const createAlbum = async (
     i18n.t('library.navigator.actions.create', { name }),
     async () => {
       if (removed) await invoke(Invokes.AlbumRestore, { items: removed });
-      else id = await invoke<string>(Invokes.AlbumCreate, { parent, name, kind, rule });
+      else id = await invoke<string>(Invokes.AlbumCreate, { parent, name, kind, rule, images });
       await refreshAlbums();
     },
     async () => {

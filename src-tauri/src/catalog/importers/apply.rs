@@ -953,6 +953,8 @@ impl AlbumPass<'_> {
                                         AlbumKind::Manual
                                     },
                                     rule: rule.clone(),
+                                    book: None,
+                                    immich: Default::default(),
                                     count: 0,
                                 }
                             };

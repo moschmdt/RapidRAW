@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { MouseEvent, ReactNode } from 'react';
 import clsx from 'clsx';
 import { useDroppable } from '@dnd-kit/core';
 import { LucideIcon, MoveRight } from 'lucide-react';
@@ -13,6 +13,7 @@ export default function ImmichRow({
   showCount = false,
   dropId,
   isSelected,
+  onContextMenu,
   onSelect,
   tooltip,
   trailing,
@@ -23,6 +24,7 @@ export default function ImmichRow({
   showCount?: boolean;
   dropId?: string;
   isSelected: boolean;
+  onContextMenu?(event: MouseEvent): void;
   onSelect(): void;
   tooltip?: string;
   trailing?: ReactNode;
@@ -47,6 +49,7 @@ export default function ImmichRow({
         })}
         data-nav-id={dropId}
         onClick={onSelect}
+        onContextMenu={onContextMenu}
         data-tooltip={tooltip}
       >
         <div className="w-5 h-5 flex items-center justify-center p-0.5 rounded-sm text-text-secondary shrink-0">

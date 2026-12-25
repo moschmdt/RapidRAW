@@ -70,6 +70,14 @@ export type LayoutSlot = WorkspaceMode | 'videoPortrait';
 export const layoutSlot = (mode: WorkspaceMode, videoLayout: VideoLayout): LayoutSlot =>
   mode === 'video' && videoLayout === 'portrait' ? 'videoPortrait' : mode;
 
+export const BOOK_PANELS: Panel[] = [
+  Panel.BookPhotos,
+  Panel.BookObjects,
+  Panel.BookDesign,
+  Panel.BookLayouts,
+  Panel.BookSettings,
+];
+
 const PHOTO_PANELS: Panel[] = [
   Panel.Metadata,
   Panel.FolderTree,
@@ -81,6 +89,7 @@ const PHOTO_PANELS: Panel[] = [
   Panel.Ai,
   Panel.Presets,
   Panel.History,
+  ...BOOK_PANELS,
 ];
 
 const VIDEO_ONLY_PANELS: Panel[] = [Panel.MediaPool, Panel.Inspector, Panel.Effects, Panel.Captions, Panel.Mixer];
@@ -127,6 +136,11 @@ const DEFAULT_PANEL_DEFAULT_REGIONS: Partial<Record<Panel, PanelRegion>> = {
   [Panel.Inspector]: 'rightTop',
   [Panel.Effects]: 'rightTop',
   [Panel.Mixer]: 'rightTop',
+  [Panel.BookPhotos]: 'leftTop',
+  [Panel.BookObjects]: 'leftTop',
+  [Panel.BookDesign]: 'rightTop',
+  [Panel.BookLayouts]: 'rightTop',
+  [Panel.BookSettings]: 'rightTop',
 };
 
 export const DEFAULT_PANEL_WIDTH = 350;
@@ -186,9 +200,26 @@ const defaultLayout = (mode: WorkspaceMode, isTetheringSupported: boolean) =>
       }
     : {
         panelLayout: {
-          leftTop: [Panel.Metadata, Panel.FolderTree, Panel.Export, ...(isTetheringSupported ? [Panel.Tethering] : [])],
+          leftTop: [
+            Panel.Metadata,
+            Panel.FolderTree,
+            Panel.Export,
+            ...(isTetheringSupported ? [Panel.Tethering] : []),
+            Panel.BookPhotos,
+            Panel.BookObjects,
+          ],
           leftBottom: [],
-          rightTop: [Panel.Adjustments, Panel.Crop, Panel.Masks, Panel.Ai, Panel.Presets, Panel.History],
+          rightTop: [
+            Panel.Adjustments,
+            Panel.Crop,
+            Panel.Masks,
+            Panel.Ai,
+            Panel.Presets,
+            Panel.History,
+            Panel.BookDesign,
+            Panel.BookLayouts,
+            Panel.BookSettings,
+          ],
           rightBottom: [],
         },
         activePanels: { leftTop: Panel.FolderTree, leftBottom: null, rightTop: Panel.Adjustments, rightBottom: null },
@@ -299,6 +330,7 @@ export const isFilmstripDocked = (state: UIState) =>
 
 export const isPanelAvailable = (state: UIState, panel: Panel) => {
   if (panel === Panel.Filmstrip) return state.activeView === 'editor';
+  if (BOOK_PANELS.includes(panel)) return state.isBookOpen;
   if (VIDEO_ONLY_PANELS.includes(panel)) return state.workspaceMode === 'video';
   return true;
 };
@@ -393,7 +425,10 @@ export const getRegionActivePanel = (state: UIState, region: PanelRegion) => {
   const active = state.activePanels[region];
   const index = active ? panels.indexOf(active) : -1;
   if (active && index >= 0 && isPanelAvailable(state, active)) return active;
-  const candidates = index < 0 ? panels : [...panels.slice(index + 1), ...panels.slice(0, index).reverse()];
+  const candidates =
+    index < 0 || BOOK_PANELS.includes(panels[index])
+      ? panels
+      : [...panels.slice(index + 1), ...panels.slice(0, index).reverse()];
   const preferred = state.workspaceMode === 'video' && panels.includes(Panel.Inspector) ? [Panel.Inspector] : [];
   return [...preferred, ...candidates].find((panel) => isPanelAvailable(state, panel)) ?? null;
 };
@@ -524,6 +559,10 @@ export interface UIState {
 
   isCreateAlbumModalOpen: boolean;
   isCreateAlbumGroupModalOpen: boolean;
+  isCreateBookModalOpen: boolean;
+  isBookOpen: boolean;
+  panelsBeforeBook: Record<PanelRegion, Panel | null> | null;
+  setBookOpen: (isOpen: boolean) => void;
   isRenameAlbumModalOpen: boolean;
   albumActionTarget: string | null;
 
@@ -617,6 +656,9 @@ export const useUIStore = create<UIState>((set, get) => ({
   folderActionTarget: null,
   isCreateAlbumModalOpen: false,
   isCreateAlbumGroupModalOpen: false,
+  isCreateBookModalOpen: false,
+  isBookOpen: false,
+  panelsBeforeBook: null,
   isRenameAlbumModalOpen: false,
   albumActionTarget: null,
 
@@ -654,6 +696,22 @@ export const useUIStore = create<UIState>((set, get) => ({
         renderedPanel: globalPanel,
         uiVisibility: { ...state.uiVisibility, filmstrip: true },
       };
+    }),
+
+  setBookOpen: (isOpen) =>
+    set((state) => {
+      if (state.isBookOpen === isOpen) return state;
+      const activePanels = { ...state.activePanels };
+      for (const region of PANEL_REGIONS) {
+        const active = activePanels[region];
+        if (isOpen) {
+          activePanels[region] =
+            [Panel.BookPhotos, Panel.BookDesign].find((panel) => state.panelLayout[region].includes(panel)) ?? active;
+        } else if (active && BOOK_PANELS.includes(active)) {
+          activePanels[region] = state.panelsBeforeBook?.[region] ?? null;
+        }
+      }
+      return { isBookOpen: isOpen, activePanels, panelsBeforeBook: isOpen ? state.activePanels : null };
     }),
 
   setActivePanel: (region, panel) =>

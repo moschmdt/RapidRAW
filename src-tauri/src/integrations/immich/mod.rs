@@ -19,6 +19,7 @@ use client::ImmichClient;
 
 pub use config::ImmichSettings;
 pub use files::{ensure_local, ensure_media, project_originals_size};
+pub use media::{MediaRef, refs as media_refs, relink, remote_sizes};
 pub use thumbnails::placeholder_thumbnail;
 pub use trash::trash_remote;
 pub use uploads::{VideoUpload, add_to_album, on_exported};

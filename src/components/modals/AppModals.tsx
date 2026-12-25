@@ -29,7 +29,7 @@ export interface AppModalsProps {
   handleSaveRename: (nameTemplate: string) => Promise<void>;
   handleStartImport: (settings: any) => Promise<void>;
   handleSaveCollage: (base64Data: string, firstPath: string) => Promise<string>;
-  handleCreateAlbumItem: (name: string, type: 'album' | 'group') => Promise<void>;
+  handleCreateAlbumItem: (name: string, type: 'album' | 'group' | 'book') => Promise<void>;
   handleRenameAlbumItem: (newName: string) => Promise<void>;
 }
 
@@ -53,6 +53,7 @@ export default function AppModals(props: AppModalsProps) {
     importSourcePaths,
     isCreateAlbumModalOpen,
     isCreateAlbumGroupModalOpen,
+    isCreateBookModalOpen,
     isRenameAlbumModalOpen,
     albumActionTarget,
     confirmModalState,
@@ -72,6 +73,7 @@ export default function AppModals(props: AppModalsProps) {
       importSourcePaths: state.importSourcePaths,
       isCreateAlbumModalOpen: state.isCreateAlbumModalOpen,
       isCreateAlbumGroupModalOpen: state.isCreateAlbumGroupModalOpen,
+      isCreateBookModalOpen: state.isCreateBookModalOpen,
       isRenameAlbumModalOpen: state.isRenameAlbumModalOpen,
       albumActionTarget: state.albumActionTarget,
       confirmModalState: state.confirmModalState,
@@ -148,6 +150,14 @@ export default function AppModals(props: AppModalsProps) {
         onSave={(name) => props.handleCreateAlbumItem(name, 'album')}
         title={t('contextMenus.albums.newAlbum')}
         placeholder={t('modals.createAlbum.placeholder')}
+        buttonText={t('modals.createFolder.create')}
+      />
+      <CreateFolderModal
+        isOpen={isCreateBookModalOpen}
+        onClose={() => setUI({ isCreateBookModalOpen: false })}
+        onSave={(name) => props.handleCreateAlbumItem(name, 'book')}
+        title={t('contextMenus.albums.newBook')}
+        placeholder={t('modals.createBook.placeholder')}
         buttonText={t('modals.createFolder.create')}
       />
       <CreateFolderModal

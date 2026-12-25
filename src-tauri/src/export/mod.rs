@@ -1,3 +1,4 @@
+pub mod book;
 pub mod encode;
 pub mod gain_map;
 pub mod geometry;

@@ -4,6 +4,7 @@ import {
   ChevronUp,
   ChevronDown,
   Album as AlbumIcon,
+  BookOpen,
   Check,
   ListFilter,
   MoveRight,
@@ -370,6 +371,7 @@ const acceptsAlbumDrop = (active: Active | null, item: AlbumItem) => {
 const albumIconOf = (item: AlbumItem, isExpanded: boolean): React.ElementType => {
   if (item.icon && ALBUM_ICONS[item.icon]) return ALBUM_ICONS[item.icon];
   if (item.type === 'group') return isExpanded ? FolderOpen : Folder;
+  if (item.kind === 'book') return BookOpen;
   return item.kind === 'smart' ? ListFilter : AlbumIcon;
 };
 

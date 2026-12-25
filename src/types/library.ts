@@ -1,3 +1,6 @@
+import type { PhotoBook } from './book';
+import type { ImmichMediaRef } from '../utils/immichApi';
+
 export enum RawStatus {
   NonRawOnly = 'nonRawOnly',
   RawOnly = 'rawOnly',
@@ -230,7 +233,7 @@ export interface CullingSuggestions {
 
 export type AlbumItem = Album | AlbumGroup;
 
-export type AlbumKind = 'manual' | 'smart' | 'quick';
+export type AlbumKind = 'manual' | 'smart' | 'quick' | 'book';
 
 export interface Album {
   type: 'album';
@@ -240,6 +243,8 @@ export interface Album {
   images: string[];
   kind?: AlbumKind;
   rule?: string;
+  book?: PhotoBook;
+  immich?: Record<string, ImmichMediaRef>;
   count?: number;
 }
 

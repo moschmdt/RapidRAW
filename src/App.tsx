@@ -63,6 +63,15 @@ import {
 } from './store/videoIntegration';
 
 import EditorView from './components/views/EditorView';
+import {
+  BookDesignPanel,
+  BookLayoutsPanel,
+  BookObjectsPanel,
+  BookPhotosPanel,
+  BookSettingsPanel,
+  dropOnBookPage,
+} from './components/views/BookView';
+import { useBookStore } from './store/useBookStore';
 import LibraryView from './components/views/LibraryView';
 
 import { ContextMenuProvider } from './context/ContextMenuContext';
@@ -905,6 +914,16 @@ function App() {
           return <EffectsPanel />;
         case Panel.Captions:
           return <CaptionsPanel />;
+        case Panel.BookPhotos:
+          return <BookPhotosPanel imageList={sortedImageList} onEditPhoto={handleImageSelect} />;
+        case Panel.BookObjects:
+          return <BookObjectsPanel />;
+        case Panel.BookDesign:
+          return <BookDesignPanel />;
+        case Panel.BookLayouts:
+          return <BookLayoutsPanel />;
+        case Panel.BookSettings:
+          return <BookSettingsPanel />;
         case Panel.Mixer:
           return <MixerPanel />;
         case Panel.Filmstrip:
@@ -983,7 +1002,7 @@ function App() {
       const { label, icon, type } = e.active.data.current as
         VideoDragData | { type: typeof BIN_DRAG; label: string; icon: VideoDragData['icon'] };
       setActiveChipDrag({ label, icon, tile: type !== BIN_DRAG });
-    } else if (isNavigatorDrag(e.active.data.current)) {
+    } else if (isNavigatorDrag(e.active.data.current) || e.active.data.current?.type === 'book-strip-page') {
       const { label, icon } = e.active.data.current;
       setActiveChipDrag({ label, icon, tile: false });
     } else if (e.active.data.current?.type === 'library-image') {
@@ -1064,6 +1083,14 @@ function App() {
     if (active.data.current?.type === 'library-image' && over?.data.current?.type === 'video-timeline') {
       const point = dropPoint(e);
       dropMediaOnTimeline(activeImageDragItem?.paths || [active.data.current.path], point.x, point.y);
+    }
+
+    if (active.data.current?.type === 'library-image' && over?.data.current?.type === 'book-page') {
+      dropOnBookPage((activeImageDragItem?.paths || [active.data.current.path])[0], dropPoint(e));
+    }
+
+    if (active.data.current?.type === 'book-strip-page' && over?.data.current?.type === 'book-strip-page') {
+      useBookStore.getState().movePageTo(active.data.current.pageId, over.data.current.pageId);
     }
 
     if (over?.data.current?.type === 'video-project') {

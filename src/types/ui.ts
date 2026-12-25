@@ -45,6 +45,11 @@ export enum Panel {
   Effects = 'effects',
   Captions = 'captions',
   Mixer = 'mixer',
+  BookPhotos = 'bookPhotos',
+  BookObjects = 'bookObjects',
+  BookDesign = 'bookDesign',
+  BookLayouts = 'bookLayouts',
+  BookSettings = 'bookSettings',
 }
 
 export type PanelRegion = 'leftTop' | 'leftBottom' | 'rightTop' | 'rightBottom';

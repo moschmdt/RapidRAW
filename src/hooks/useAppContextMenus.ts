@@ -58,6 +58,7 @@ import {
   User,
   Album as AlbumIcon,
   PencilSparkles,
+  BookOpen,
   ScanLine,
   MonitorUp,
   AppWindow,
@@ -246,6 +247,11 @@ export const albumCreateOptions = (t: TFunction, target: string | null, parent: 
     label: t('library.smartAlbum.newTitle'),
     icon: ListFilter,
     onClick: () => openSmartAlbumEditor({ parent }),
+  },
+  {
+    label: t('contextMenus.albums.newBook'),
+    icon: BookOpen,
+    onClick: () => useUIStore.getState().setUI({ albumActionTarget: target, isCreateBookModalOpen: true }),
   },
   {
     label: t('contextMenus.albums.newGroup'),

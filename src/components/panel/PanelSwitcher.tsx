@@ -20,10 +20,16 @@ import {
   SquareMousePointer,
   SlidersVertical,
   History,
+  Component,
+  Images,
+  LayoutTemplate,
+  ListTree,
+  createLucideIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { Orientation, Panel, PanelRegion } from '../../types/ui';
 import {
+  BOOK_PANELS,
   getRegionActivePanel,
   isPanelAvailable,
   SwitcherPlacement,
@@ -35,6 +41,20 @@ import type { ParseKeys, TFunction } from 'i18next';
 import { useShortcut } from '../../hooks/useShortcuts';
 import type { ShortcutAction } from '../../utils/keyboardUtils';
 import { actionOption } from '../ui/Overflow';
+
+const BookCog = createLucideIcon('book-cog', [
+  ['path', { d: 'M20 10V3a1 1 0 0 0-1-1H6.5A2.5 2.5 0 0 0 4 4.5v15A2.5 2.5 0 0 0 6.5 22H11', key: 'cover' }],
+  ['path', { d: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H11', key: 'pages' }],
+  ['path', { d: 'm14.305 19.53.923-.382', key: '3m78fa' }],
+  ['path', { d: 'm15.228 16.852-.923-.383', key: 'npixar' }],
+  ['path', { d: 'm16.852 15.228-.383-.923', key: '5xggr7' }],
+  ['path', { d: 'm16.852 20.772-.383.924', key: 'dpfhf9' }],
+  ['path', { d: 'm19.148 15.228.383-.923', key: '1reyyz' }],
+  ['path', { d: 'm19.53 21.696-.382-.924', key: '1goivc' }],
+  ['path', { d: 'm20.772 16.852.924-.383', key: 'htqkph' }],
+  ['path', { d: 'm20.772 19.148.924.383', key: '9w9pjp' }],
+  ['circle', { cx: '18', cy: '18', r: '3', key: 'gear' }],
+]);
 
 export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Metadata]: Info,
@@ -53,6 +73,11 @@ export const PANEL_ICONS: Record<Panel, LucideIcon> = {
   [Panel.Effects]: Blend,
   [Panel.Captions]: Captions,
   [Panel.Mixer]: SlidersVertical,
+  [Panel.BookPhotos]: Images,
+  [Panel.BookObjects]: ListTree,
+  [Panel.BookDesign]: LayoutTemplate,
+  [Panel.BookLayouts]: Component,
+  [Panel.BookSettings]: BookCog,
 };
 
 const PANEL_TITLES: Record<Panel, ParseKeys> = {
@@ -72,6 +97,11 @@ const PANEL_TITLES: Record<Panel, ParseKeys> = {
   [Panel.Effects]: 'video.effectsPanel.title',
   [Panel.Captions]: 'video.captions.title',
   [Panel.Mixer]: 'video.mixer.title',
+  [Panel.BookPhotos]: 'book.photos',
+  [Panel.BookObjects]: 'book.objects',
+  [Panel.BookDesign]: 'book.design',
+  [Panel.BookLayouts]: 'book.layouts',
+  [Panel.BookSettings]: 'book.settings.title',
 };
 
 const PANEL_SHORTCUTS: Partial<Record<Panel, ShortcutAction>> = {
@@ -184,6 +214,8 @@ function PanelTab({ panel, region, side }: { panel: Panel; region: PanelRegion; 
       setUI({ rightPanelWidth: 350 });
     }
   };
+
+  if (isDisabled && BOOK_PANELS.includes(panel)) return null;
 
   return (
     <PanelTabButton
@@ -356,6 +388,7 @@ const MOBILE_PANELS = [
 ];
 
 export const LIBRARY_MOBILE_PANELS = [Panel.FolderTree, Panel.Metadata, Panel.Export];
+export const BOOK_MOBILE_PANELS = [...LIBRARY_MOBILE_PANELS, ...BOOK_PANELS];
 
 export function MobilePanelSwitcher({
   activePanel,

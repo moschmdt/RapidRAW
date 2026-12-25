@@ -8,12 +8,13 @@ import { findImage } from '../utils/imageFlags';
 import { findAlbum, selectionWith, useLibraryStore } from '../store/useLibraryStore';
 import { canvasToolState, useEditorStore } from '../store/useEditorStore';
 import { useUIStore } from '../store/useUIStore';
+import { useBookStore } from '../store/useBookStore';
 import { useProcessStore } from '../store/useProcessStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { confirmProjectLeave, enterLibrary, routeLibraryOpen } from '../store/videoIntegration';
 import { Invokes } from '../types/invokes';
 import { LibraryViewMode } from '../types/settings';
-import { AlbumItem, ExifSortValues, ImageFile } from '../types/library';
+import { Album, AlbumItem, ExifSortValues, ImageFile } from '../types/library';
 import { INITIAL_ADJUSTMENTS } from '../utils/adjustments';
 import { loadImage } from '../utils/backendPayload';
 import { adjustmentsFromMetadata } from '../utils/developDefaults';
@@ -506,13 +507,22 @@ export function useAppNavigation({ refs }: AppNavigationProps) {
         activeAlbumId: albumId,
       });
 
+      const album = findAlbum(useLibraryStore.getState().albumTree, albumId);
+
       try {
+        let paths = imagePaths;
+        if (album?.kind === 'book') {
+          const book = album.immich ? await invoke<Album>(Invokes.LinkBookPhotos, { id: albumId }) : album;
+          if (!isCurrentAlbum()) return true;
+          useBookStore.getState().open(book);
+          paths = book.images;
+        }
         const view = libraryViewFor(albumId);
         const files: ImageFile[] = isImmichAlbumId(albumId)
           ? await getImmichAlbumImages(albumId)
           : view
             ? await invoke(Invokes.LibraryList, { view })
-            : await invoke(Invokes.GetAlbumImages, { paths: imagePaths });
+            : await invoke(Invokes.GetAlbumImages, { paths });
         if (!isCurrentAlbum()) return true;
 
         const initialRatings: Record<string, number> = {};

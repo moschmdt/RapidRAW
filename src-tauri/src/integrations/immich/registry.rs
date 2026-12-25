@@ -2,6 +2,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, RwLock};
 
+use super::client::Asset;
+
 #[derive(Debug, Clone)]
 pub struct RemoteImage {
     pub asset_id: String,
@@ -14,6 +16,21 @@ pub struct AssetDetails {
     pub modified: Option<String>,
     pub checksum: Option<String>,
     pub original_path: Option<String>,
+    pub size: Option<(u32, u32)>,
+}
+
+impl From<&Asset> for AssetDetails {
+    fn from(asset: &Asset) -> Self {
+        Self {
+            modified: asset.file_modified_at.clone(),
+            checksum: asset.checksum.clone(),
+            original_path: asset.original_path.clone(),
+            size: asset
+                .width
+                .zip(asset.height)
+                .filter(|(width, height)| *width > 0 && *height > 0),
+        }
+    }
 }
 
 static ENTRIES: LazyLock<RwLock<HashMap<PathBuf, RemoteImage>>> =

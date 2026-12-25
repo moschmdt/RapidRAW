@@ -4,10 +4,11 @@ import { useShallow } from 'zustand/react/shallow';
 import CommunityPage from '../panel/CommunityPage';
 import MainLibrary from '../panel/MainLibrary';
 import BottomBar from '../panel/BottomBar';
-import { CompactPanelSheet, LIBRARY_MOBILE_PANELS } from '../panel/PanelSwitcher';
+import BookView from './BookView';
+import { BOOK_MOBILE_PANELS, CompactPanelSheet, LIBRARY_MOBILE_PANELS } from '../panel/PanelSwitcher';
 
 import { releaseEscapeHandler, usableActivePanel, useUIStore } from '../../store/useUIStore';
-import { useLibraryStore } from '../../store/useLibraryStore';
+import { findAlbum, useLibraryStore } from '../../store/useLibraryStore';
 import { useEditorStore } from '../../store/useEditorStore';
 import { selectAiModelDownloadStatus, useProcessStore } from '../../store/useProcessStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
@@ -98,7 +99,7 @@ export default function LibraryView({
   );
   const libraryPanel = useUIStore((state) => {
     const panel = usableActivePanel(state);
-    return panel && LIBRARY_MOBILE_PANELS.includes(panel) ? panel : null;
+    return panel && BOOK_MOBILE_PANELS.includes(panel) ? panel : null;
   });
   const panelRequest = useUIStore((state) => state.panelRequest);
   const isCompactLibrary = layoutMode === 'compact' && activeView !== 'editor';
@@ -154,6 +155,9 @@ export default function LibraryView({
     () => handleImportClick(currentFolderPath as string),
     [handleImportClick, currentFolderPath],
   );
+  const isBookActive = useLibraryStore(
+    (state) => findAlbum(state.albumTree, state.activeAlbumId ?? '')?.kind === 'book',
+  );
   const handleNavigateToCommunity = useCallback(() => setUI({ activeView: 'community' }), [setUI]);
 
   const isSheetShown = sheetPanel !== null;
@@ -199,6 +203,12 @@ export default function LibraryView({
             supportedTypes={supportedTypes}
             imageList={sortedImageList}
             currentFolderPath={currentFolderPath}
+          />
+        ) : isBookActive ? (
+          <BookView
+            imageList={sortedImageList}
+            onEditPhoto={handleImageSelect}
+            onRequestThumbnails={requestThumbnails}
           />
         ) : (
           <MainLibrary
@@ -252,7 +262,7 @@ export default function LibraryView({
               onPanelSelect={setPanel}
               onResize={createResizeHandler('compact', compactEditorPanelHeight)}
               onResizeReset={createResizeResetHandler('compact')}
-              panels={LIBRARY_MOBILE_PANELS}
+              panels={isBookActive ? BOOK_MOBILE_PANELS : LIBRARY_MOBILE_PANELS}
               renderPanel={renderAppPanel}
             />
           ) : (

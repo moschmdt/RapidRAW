@@ -1,9 +1,11 @@
 use crate::catalog::index;
 use crate::catalog::query::{self, QueryScope};
+use crate::integrations::immich::{self, MediaRef};
 use crate::library::file_ops::write_file_atomic;
 use crate::library::listing::{ImageFile, album_images};
+use crate::library::sidecars::parse_virtual_path;
 use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -20,6 +22,7 @@ pub enum AlbumKind {
     Manual,
     Smart,
     Quick,
+    Book,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -34,6 +37,10 @@ pub enum AlbumItem {
         kind: AlbumKind,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         rule: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        book: Option<serde_json::Value>,
+        #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+        immich: BTreeMap<String, MediaRef>,
         #[serde(default, skip_deserializing, skip_serializing_if = "is_zero")]
         count: usize,
     },
@@ -68,6 +75,7 @@ pub struct AlbumPatch {
     #[serde(deserialize_with = "present")]
     pub icon: Option<Option<String>>,
     pub rule: Option<String>,
+    pub book: Option<serde_json::Value>,
 }
 
 impl AlbumItem {
@@ -125,8 +133,51 @@ fn read_albums(app_handle: &AppHandle) -> Result<Vec<AlbumItem>, String> {
     serde_json::from_str(&content).map_err(|e| e.to_string())
 }
 
+fn store_immich_refs(items: &mut [AlbumItem], app_handle: &AppHandle) {
+    for item in items {
+        match item {
+            AlbumItem::Album {
+                kind: AlbumKind::Book,
+                images,
+                book,
+                immich,
+                ..
+            } => {
+                let placed = book
+                    .iter_mut()
+                    .flat_map(book_items)
+                    .filter_map(|item| item.get("photo")?.as_str());
+                let used: HashSet<String> = images
+                    .iter()
+                    .map(String::as_str)
+                    .chain(placed)
+                    .map(|path| parse_virtual_path(path).0.to_string_lossy().into_owned())
+                    .collect();
+                immich.retain(|path, _| used.contains(path));
+                let unlinked: Vec<String> = used
+                    .into_iter()
+                    .filter(|path| !immich.contains_key(path) && immich::is_remote(Path::new(path)))
+                    .collect();
+                if unlinked.is_empty() {
+                    continue;
+                }
+                let refs = immich::media_refs(app_handle, &unlinked);
+                immich.extend(
+                    unlinked
+                        .into_iter()
+                        .zip(refs)
+                        .filter_map(|(path, media)| Some((path, media?))),
+                );
+            }
+            AlbumItem::Group { children, .. } => store_immich_refs(children, app_handle),
+            AlbumItem::Album { .. } => {}
+        }
+    }
+}
+
 fn write_albums(mut tree: Vec<AlbumItem>, app_handle: &AppHandle) -> Result<(), String> {
     let path = get_albums_path(app_handle)?;
+    store_immich_refs(&mut tree, app_handle);
     sort_album_tree(&mut tree);
     let json_string = serde_json::to_string_pretty(&tree).map_err(|e| e.to_string())?;
     write_file_atomic(&path, json_string.as_bytes()).map_err(|e| e.to_string())
@@ -264,6 +315,8 @@ pub(crate) fn quick_album() -> AlbumItem {
         images: Vec::new(),
         kind: AlbumKind::Quick,
         rule: None,
+        book: None,
+        immich: BTreeMap::new(),
         count: 0,
     }
 }
@@ -318,6 +371,7 @@ pub async fn album_create(
     kind: String,
     rule: Option<String>,
     icon: Option<String>,
+    images: Vec<String>,
     app_handle: AppHandle,
 ) -> Result<String, String> {
     blocking(move || {
@@ -331,17 +385,19 @@ pub async fn album_create(
                 children: Vec::new(),
                 count: 0,
             },
-            "album" | "smart" => AlbumItem::Album {
+            "album" | "smart" | "book" => AlbumItem::Album {
                 id: id.clone(),
                 name,
                 icon,
-                images: Vec::new(),
-                kind: if kind == "smart" {
-                    AlbumKind::Smart
-                } else {
-                    AlbumKind::Manual
+                images,
+                kind: match kind.as_str() {
+                    "smart" => AlbumKind::Smart,
+                    "book" => AlbumKind::Book,
+                    _ => AlbumKind::Manual,
                 },
                 rule: rule.filter(|_| kind == "smart"),
+                book: None,
+                immich: BTreeMap::new(),
                 count: 0,
             },
             other => return Err(format!("Unknown album kind: {}", other)),
@@ -390,6 +446,16 @@ pub async fn album_update(
                         ..
                     } => *rule = Some(new_rule),
                     _ => return Err("Only smart albums have a rule".to_string()),
+                }
+            }
+            if let Some(new_book) = patch.book {
+                match item {
+                    AlbumItem::Album {
+                        kind: AlbumKind::Book,
+                        book,
+                        ..
+                    } => *book = Some(new_book),
+                    _ => return Err("Only photo books have a layout".to_string()),
                 }
             }
             if let Some(parent) = patch.parent {
@@ -526,6 +592,8 @@ pub fn set_opened_album(
                 images: paths,
                 kind: AlbumKind::Manual,
                 rule: None,
+                book: None,
+                immich: BTreeMap::new(),
                 count: 0,
             }),
         }
@@ -565,6 +633,25 @@ pub fn moved_path(
     renamed.or(in_folder)
 }
 
+fn follow_path(
+    path: &str,
+    renames: Option<&HashMap<String, String>>,
+    deletions: Option<&HashSet<String>>,
+    folder_rename: Option<(&str, &str)>,
+) -> Option<String> {
+    let current = moved_path(path, renames, folder_rename).unwrap_or_else(|| path.to_string());
+    let deleted = deletions.is_some_and(|deletions| {
+        deletions.contains(&current)
+            || deletions.iter().any(|deleted| {
+                Path::new(&current).starts_with(deleted)
+                    || current
+                        .rsplit_once("?vc=")
+                        .is_some_and(|(base, _)| base == deleted)
+            })
+    });
+    (!deleted).then_some(current)
+}
+
 fn follow_paths(
     images: &mut Vec<String>,
     renames: Option<&HashMap<String, String>>,
@@ -573,27 +660,56 @@ fn follow_paths(
 ) -> bool {
     let mut changed = false;
     let mut new_images = Vec::with_capacity(images.len());
-    for mut current in images.drain(..) {
-        if let Some(moved) = moved_path(&current, renames, folder_rename) {
-            current = moved;
-            changed = true;
-        }
-        let deleted = deletions.is_some_and(|deletions| {
-            deletions.contains(&current)
-                || deletions.iter().any(|deleted| {
-                    Path::new(&current).starts_with(deleted)
-                        || current
-                            .rsplit_once("?vc=")
-                            .is_some_and(|(base, _)| base == deleted)
-                })
-        });
-        if deleted {
-            changed = true;
-        } else {
-            new_images.push(current);
+    for current in images.drain(..) {
+        match follow_path(&current, renames, deletions, folder_rename) {
+            Some(followed) => {
+                changed |= followed != current;
+                new_images.push(followed);
+            }
+            None => changed = true,
         }
     }
     *images = new_images;
+    changed
+}
+
+fn book_items(book: &mut serde_json::Value) -> impl Iterator<Item = &mut serde_json::Value> {
+    let mut cover = None;
+    let mut sections = None;
+    for (key, value) in book.as_object_mut().into_iter().flatten() {
+        match key.as_str() {
+            "cover" => cover = value.get_mut("page"),
+            "sections" => sections = value.as_array_mut(),
+            _ => {}
+        }
+    }
+    sections
+        .into_iter()
+        .flatten()
+        .filter_map(|section| section.get_mut("pages")?.as_array_mut())
+        .flatten()
+        .chain(cover)
+        .filter_map(|page| page.get_mut("items")?.as_array_mut())
+        .flatten()
+}
+
+fn follow_book(
+    book: &mut serde_json::Value,
+    renames: Option<&HashMap<String, String>>,
+    deletions: Option<&HashSet<String>>,
+    folder_rename: Option<(&str, &str)>,
+) -> bool {
+    let mut changed = false;
+    for item in book_items(book) {
+        let Some(photo) = item.get("photo").and_then(|photo| photo.as_str()) else {
+            continue;
+        };
+        let followed = follow_path(photo, renames, deletions, folder_rename);
+        if followed.as_deref() != Some(photo) {
+            item["photo"] = followed.map_or(serde_json::Value::Null, serde_json::Value::from);
+            changed = true;
+        }
+    }
     changed
 }
 
@@ -606,8 +722,12 @@ fn follow_tree(
     let mut changed = false;
     for item in items.iter_mut() {
         changed |= match item {
-            AlbumItem::Album { images, .. } => {
-                follow_paths(images, renames, deletions, folder_rename)
+            AlbumItem::Album { images, book, .. } => {
+                let images_changed = follow_paths(images, renames, deletions, folder_rename);
+                let book_changed = book
+                    .as_mut()
+                    .is_some_and(|book| follow_book(book, renames, deletions, folder_rename));
+                images_changed || book_changed
             }
             AlbumItem::Group { children, .. } => {
                 follow_tree(children, renames, deletions, folder_rename)
@@ -640,6 +760,47 @@ pub(crate) fn stored_albums(app_handle: &AppHandle) -> Result<Option<Vec<AlbumIt
         return Ok(None);
     }
     read_albums(app_handle).map(Some)
+}
+
+pub fn book_originals(app_handle: &AppHandle) -> Vec<PathBuf> {
+    fn collect(items: Vec<AlbumItem>, originals: &mut Vec<PathBuf>) {
+        for item in items {
+            match item {
+                AlbumItem::Album { immich, .. } => {
+                    originals.extend(immich.into_keys().map(PathBuf::from));
+                }
+                AlbumItem::Group { children, .. } => collect(children, originals),
+            }
+        }
+    }
+    let mut originals = Vec::new();
+    if let Ok(Some(tree)) = stored_albums(app_handle) {
+        collect(tree, &mut originals);
+    }
+    originals
+}
+
+#[tauri::command]
+pub async fn link_book_photos(id: String, app_handle: AppHandle) -> Result<AlbumItem, String> {
+    blocking(move || {
+        let mut tree = stored_albums(&app_handle)?.unwrap_or_default();
+        let item =
+            find_item(&mut tree, &id).ok_or_else(|| "This album no longer exists".to_string())?;
+        let renames = match item {
+            AlbumItem::Album { immich, .. } => immich::relink(&app_handle, immich),
+            AlbumItem::Group { .. } => HashMap::new(),
+        };
+        if renames.is_empty() {
+            return Ok(item.clone());
+        }
+        edit_albums(&app_handle, |tree| {
+            let item =
+                find_item(tree, &id).ok_or_else(|| "This album no longer exists".to_string())?;
+            follow_tree(std::slice::from_mut(item), Some(&renames), None, None);
+            Ok(item.clone())
+        })
+    })
+    .await
 }
 
 pub fn album_paths(app_handle: &AppHandle, album_id: &str) -> Result<Vec<String>, String> {

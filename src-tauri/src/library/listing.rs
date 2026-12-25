@@ -1779,8 +1779,11 @@ fn disk_images(paths: Vec<String>) -> Vec<ImageFile> {
     if paths.is_empty() {
         return Vec::new();
     }
+    let (remote, local): (Vec<String>, Vec<String>) = paths
+        .into_iter()
+        .partition(|path| crate::integrations::immich::is_placeholder(&parse_virtual_path(path).0));
     let seq = index::current_seq();
-    let (result, loose): (Vec<ImageFile>, Vec<LooseImage>) = paths
+    let (mut result, loose): (Vec<ImageFile>, Vec<LooseImage>) = local
         .into_par_iter()
         .filter_map(Member::read)
         .map(|member| {
@@ -1796,6 +1799,10 @@ fn disk_images(paths: Vec<String>) -> Vec<ImageFile> {
         })
         .unzip();
     index_loose(seq, loose, false);
+    result.extend(remote.into_iter().map(|path| ImageFile {
+        is_virtual_copy: path.contains("?vc="),
+        ..ImageFile::placeholder(path, 0)
+    }));
     result
 }
 
