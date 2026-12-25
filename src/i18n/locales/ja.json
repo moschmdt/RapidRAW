@@ -1270,7 +1270,8 @@
       "trashFailed": "Immich のゴミ箱に移動できませんでした: {{error}}",
       "uploaded": "Immich にアップロードしました: {{number}}",
       "uploadKeptCopy": "{{fileName}} は別の編集内容で既に Immich にあります。そちらはそのまま残り、あなたの編集は仮想コピーとして保存されます。"
-    }
+    },
+    "uploadAlbum": "Immich にアップロード"
   },
   "library": {
     "aiJobs": {
@@ -1809,7 +1810,9 @@
       "showPhotos": "写真を表示",
       "synced_other": "{{name}} から {{count}} 件の変更を適用しました",
       "keepSynced": "Lightroom と同期を続ける",
-      "keepSyncedTooltip": "Lightroom でこのカタログが閉じられているときに、RapidRAW がその変更を取り込みます。Lightroom に RapidRAW プラグインを入れると、ここでの変更もカタログに戻ります。"
+      "keepSyncedTooltip": "Lightroom でこのカタログが閉じられているときに、RapidRAW がその変更を取り込みます。Lightroom に RapidRAW プラグインを入れると、ここでの変更もカタログに戻ります。",
+      "startFromCaptureOneEdits": "Capture One の編集から始める",
+      "startFromCaptureOneEditsTooltip": "RapidRAW でまだ編集していない写真は、切り抜きと角度補正を含む Capture One の編集から始まります。見た目は近似です。レイヤー、マスク、カラーエディター、カラーバランス、レベル、キーストーン補正、レンズ補正は引き継がれません。"
     },
     "navigator": {
       "sections": {

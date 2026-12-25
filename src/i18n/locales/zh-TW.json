@@ -1270,7 +1270,8 @@
       "trashFailed": "無法移至 Immich 垃圾桶：{{error}}",
       "uploaded": "已上傳到 Immich：{{number}}",
       "uploadKeptCopy": "{{fileName}} 已在 Immich 中，且有其他編輯。那些編輯會保留，你的編輯將作為虛擬副本保存。"
-    }
+    },
+    "uploadAlbum": "上傳到 Immich"
   },
   "library": {
     "aiJobs": {
@@ -1809,7 +1810,9 @@
       "showPhotos": "顯示照片",
       "synced_other": "已套用來自 {{name}} 的 {{count}} 項變更",
       "keepSynced": "與 Lightroom 保持同步",
-      "keepSyncedTooltip": "只要 Lightroom 關閉了此目錄，RapidRAW 就會讀取其中的變更。在 Lightroom 中安裝 RapidRAW 外掛程式後，這裡所做的變更也會寫回目錄。"
+      "keepSyncedTooltip": "只要 Lightroom 關閉了此目錄，RapidRAW 就會讀取其中的變更。在 Lightroom 中安裝 RapidRAW 外掛程式後，這裡所做的變更也會寫回目錄。",
+      "startFromCaptureOneEdits": "從 Capture One 的編輯開始",
+      "startFromCaptureOneEditsTooltip": "尚未在 RapidRAW 中編輯的照片會從其 Capture One 編輯開始，包括裁切和拉直，外觀為近似效果。圖層、遮色片、色彩編輯器、色彩平衡、色階、梯形校正和鏡頭校正不會轉換。"
     },
     "navigator": {
       "sections": {

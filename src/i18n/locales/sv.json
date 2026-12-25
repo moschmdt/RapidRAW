@@ -1270,7 +1270,8 @@
       "trashFailed": "Det gick inte att flytta till papperskorgen i Immich: {{error}}",
       "uploaded": "Uppladdade till Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} finns redan i Immich med andra redigeringar. De behålls och dina redigeringar sparas som en virtuell kopia."
-    }
+    },
+    "uploadAlbum": "Ladda upp till Immich"
   },
   "library": {
     "aiJobs": {
@@ -1816,7 +1817,9 @@
       "synced_one": "{{count}} ändring från {{name}} tillämpad",
       "synced_other": "{{count}} ändringar från {{name}} tillämpade",
       "keepSynced": "Håll synkroniserad med Lightroom",
-      "keepSyncedTooltip": "RapidRAW hämtar ändringar i den här katalogen när Lightroom har stängt den. Med RapidRAW-pluginet i Lightroom går ändringar som görs här också tillbaka till katalogen."
+      "keepSyncedTooltip": "RapidRAW hämtar ändringar i den här katalogen när Lightroom har stängt den. Med RapidRAW-pluginet i Lightroom går ändringar som görs här också tillbaka till katalogen.",
+      "startFromCaptureOneEdits": "Utgå från Capture Ones redigeringar",
+      "startFromCaptureOneEditsTooltip": "Foton som ännu inte redigerats i RapidRAW utgår från sina redigeringar i Capture One, inklusive beskärning och uträtning, med ett ungefärligt utseende. Lager, masker, färgredigeraren, färgbalans, nivåer, perspektivkorrigering och objektivkorrigeringar följer inte med."
     },
     "navigator": {
       "sections": {

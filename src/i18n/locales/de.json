@@ -1270,7 +1270,8 @@
       "trashFailed": "Verschieben in den Immich-Papierkorb fehlgeschlagen: {{error}}",
       "uploaded": "Zu Immich hochgeladen: {{number}}",
       "uploadKeptCopy": "{{fileName}} ist schon mit anderer Bearbeitung in Immich. Diese bleibt, deine Bearbeitung liegt als virtuelle Kopie daneben."
-    }
+    },
+    "uploadAlbum": "Zu Immich hochladen"
   },
   "library": {
     "aiJobs": {
@@ -1816,7 +1817,9 @@
       "synced_one": "{{count}} Änderung aus {{name}} übernommen",
       "synced_other": "{{count}} Änderungen aus {{name}} übernommen",
       "keepSynced": "Mit Lightroom synchron halten",
-      "keepSyncedTooltip": "RapidRAW übernimmt Änderungen an diesem Katalog, sobald Lightroom ihn geschlossen hat. Mit dem RapidRAW-Plug-in in Lightroom gehen Änderungen von hier auch zurück in den Katalog."
+      "keepSyncedTooltip": "RapidRAW übernimmt Änderungen an diesem Katalog, sobald Lightroom ihn geschlossen hat. Mit dem RapidRAW-Plug-in in Lightroom gehen Änderungen von hier auch zurück in den Katalog.",
+      "startFromCaptureOneEdits": "Von Capture-One-Bearbeitungen ausgehen",
+      "startFromCaptureOneEditsTooltip": "Fotos, die in RapidRAW noch nicht bearbeitet wurden, starten mit ihren Capture-One-Bearbeitungen, inklusive Freistellen und Ausrichten. Der Look wird angenähert. Ebenen, Masken, Farbeditor, Farbbalance, Tonwerte, Trapezkorrektur und Objektivkorrekturen werden nicht übernommen."
     },
     "navigator": {
       "sections": {

@@ -315,7 +315,7 @@ fn sha1_bytes(bytes: &[u8]) -> [u8; 20] {
         .expect("SHA-1 digest is 20 bytes")
 }
 
-fn sha1_file(file: &Path) -> std::io::Result<[u8; 20]> {
+pub(super) fn sha1_file(file: &Path) -> std::io::Result<[u8; 20]> {
     let mut context = ring::digest::Context::new(&ring::digest::SHA1_FOR_LEGACY_USE_ONLY);
     let mut reader = std::fs::File::open(file)?;
     let mut buffer = vec![0; 1 << 20];

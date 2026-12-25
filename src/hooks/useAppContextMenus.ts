@@ -4,6 +4,7 @@ import {
   Aperture,
   Check,
   CircleDot,
+  CloudUpload,
   ListFilter,
   FolderSearch,
   ScanSearch,
@@ -120,7 +121,13 @@ import {
 import { useLibraryActions } from './useLibraryActions';
 import { transferFiles } from './useFileOperations';
 import { globalImageCache } from '../utils/ImageLRUCache';
-import { immichAlbumOf, isImmichAlbumId, isImmichPath, removeFromImmichAlbum } from '../utils/immichApi';
+import {
+  immichAlbumOf,
+  isImmichAlbumId,
+  isImmichPath,
+  removeFromImmichAlbum,
+  uploadToImmichAlbum,
+} from '../utils/immichApi';
 import { useImmichStore } from '../store/useImmichStore';
 import {
   OPENED_ALBUM_ID,
@@ -214,6 +221,16 @@ const isEditableAlbum = (albumId: string) => {
 
 const canAddTo = (albumId: string) =>
   isImmichAlbumId(albumId) || (isEditableAlbum(albumId) && albumId !== OPENED_ALBUM_ID);
+
+const uploadAlbum = async (item: AlbumItem) => {
+  try {
+    const files = await invoke<Array<{ path: string }>>(Invokes.LibraryList, { view: { kind: 'album', id: item.id } });
+    if (files.length === 0) return;
+    await uploadToImmichAlbum(item.name, [...new Set(files.map((file) => file.path.split('?vc=')[0]))]);
+  } catch (err) {
+    toast.error(String(err));
+  }
+};
 
 const findAlbumDuplicates = async (item: AlbumItem) => {
   try {
@@ -1709,6 +1726,15 @@ export function useAppContextMenus(latestProps: UseAppContextMenusProps) {
                             icon: CopyCheck,
                             onClick: () => void findAlbumDuplicates(item),
                           },
+                          ...(useImmichStore.getState().isConfigured
+                            ? [
+                                {
+                                  label: t('immich.uploadAlbum'),
+                                  icon: CloudUpload,
+                                  onClick: () => void uploadAlbum(item),
+                                },
+                              ]
+                            : []),
                         ]),
                   ]
                 : []),

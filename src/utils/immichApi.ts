@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import { Invokes } from '../types/invokes';
 import { ImageFile } from '../types/library';
 import { ImmichSettings } from '../types/settings';
 
@@ -119,6 +120,12 @@ export const testImmichConnection = (serverUrl: string, apiKey: string) =>
 export const listImmichAlbums = () => invoke<ImmichAlbum[]>(ImmichInvokes.ListAlbums);
 
 export const createImmichAlbum = (name: string) => invoke<ImmichAlbum>(ImmichInvokes.CreateAlbum, { name });
+
+export const uploadToImmichAlbum = async (name: string, paths: string[]) => {
+  const existing = (await listImmichAlbums()).find((album) => album.albumName === name && !album.shared);
+  const { id } = existing ?? (await createImmichAlbum(name));
+  await invoke(Invokes.AddToAlbum, { albumId: toImmichAlbumId(id), paths });
+};
 
 export const listImmichTimeline = () => invoke<ImmichTimelineMonth[]>(ImmichInvokes.Timeline);
 

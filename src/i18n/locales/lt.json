@@ -1372,7 +1372,8 @@
       "trashFailed": "Nepavyko perkelti į Immich šiukšlinę: {{error}}",
       "uploaded": "Įkelta į Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} jau yra Immich su kitais pakeitimais. Jie išsaugoti, o jūsų pakeitimai pridėti kaip virtuali kopija."
-    }
+    },
+    "uploadAlbum": "Įkelti į Immich"
   },
   "library": {
     "aiJobs": {
@@ -1952,7 +1953,9 @@
       "synced_many": "Pritaikyta {{count}} pakeitimo iš {{name}}",
       "synced_other": "Pritaikyta {{count}} pakeitimų iš {{name}}",
       "keepSynced": "Sinchronizuoti su Lightroom",
-      "keepSyncedTooltip": "RapidRAW perima šio katalogo pakeitimus, kai Lightroom jį yra uždaręs. Su RapidRAW papildiniu Lightroom čia atlikti pakeitimai taip pat grįžta į katalogą."
+      "keepSyncedTooltip": "RapidRAW perima šio katalogo pakeitimus, kai Lightroom jį yra uždaręs. Su RapidRAW papildiniu Lightroom čia atlikti pakeitimai taip pat grįžta į katalogą.",
+      "startFromCaptureOneEdits": "Pradėti nuo Capture One pakeitimų",
+      "startFromCaptureOneEditsTooltip": "RapidRAW dar neredaguotos nuotraukos pradeda nuo Capture One pakeitimų, įskaitant apkirpimą ir ištiesinimą, o vaizdas yra apytikslis. Sluoksniai, kaukės, spalvų rengyklė, spalvų balansas, lygiai, perspektyvos ir objektyvo korekcijos neperkeliami."
     },
     "navigator": {
       "sections": {

@@ -1,17 +1,21 @@
 use super::lua::Lua;
 use super::smart::{self, Combine, Criterion, Rule};
 use super::{
-    CollectionKind, Gps, ImportSource, KeywordPaths, Location, SourceApp, SourceCollection,
-    SourceImage, SourceKeyword, SourceRoot, column_or_null, last_component, open_copies,
-    query_rows, table_columns, value_f64, value_i64, value_text,
+    CollectionKind, Develop, Gps, ImportSource, KeywordPaths, Location, SourceApp,
+    SourceCollection, SourceImage, SourceKeyword, SourceRoot, column_or_null, last_component,
+    open_copies, query_rows, table_columns, value_f64, value_i64, value_text,
 };
 use crate::catalog::index::roots::rel_under;
+use crate::decode::formats::is_raw_file;
+use crate::library::file_ops::read_file_mapped;
 use crate::metadata::xmp::gps_coordinate;
 use chrono::DateTime;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 use rusqlite::Connection;
 use rusqlite::types::ValueRef;
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -26,6 +30,39 @@ const REQUIRED: [(&str, &[&str]); 4] = [
     ("ZENTITIES", &["Z_ENT", "ZNAME"]),
 ];
 const LAYERS: [&str; 3] = ["ZCOMBINEDSETTINGS", "ZADJUSTMENTLAYER", "ZDEFAULTLAYER"];
+const EDIT_COLUMNS: [&str; 31] = [
+    "ZEXPOSURE",
+    "ZCONTRAST",
+    "ZBRIGHTNESS",
+    "ZSATURATION",
+    "ZHIGHLIGHTRECOVERY",
+    "ZSHADOWRECOVERY",
+    "ZWHITERECOVERY",
+    "ZBLACKRECOVERY",
+    "ZCLARITY",
+    "ZCLARITYSTRUCTURE",
+    "ZDEHAZEAMOUNT",
+    "ZLENSVIGNETTING",
+    "ZWHITEBALANCE",
+    "ZGRADATIONCURVE",
+    "ZGRADATIONCURVERED",
+    "ZGRADATIONCURVEGREEN",
+    "ZGRADATIONCURVEBLUE",
+    "ZBWENABLED",
+    "ZBWRED",
+    "ZBWYELLOW",
+    "ZBWGREEN",
+    "ZBWCYAN",
+    "ZBWBLUE",
+    "ZBWMAGENTA",
+    "ZROTATION",
+    "ZFLIP",
+    "ZCROP",
+    "ZGEOMETRYKEYSTONETILTX",
+    "ZGEOMETRYKEYSTONETILTY",
+    "ZGEOMETRYKEYSTONESKEW",
+    "ZGEOMETRYKEYSTONEASPECT",
+];
 const SYSTEM_COLLECTIONS: [&str; 7] = [
     "ZTRASHCOLLECTION",
     "ZLASTIMPORTSCOLLECTION",
@@ -282,6 +319,7 @@ struct Photo {
     trashed: bool,
     capture_time: Option<String>,
     gps: Option<Gps>,
+    frame: (f64, f64),
 }
 
 fn read_photos(
@@ -296,11 +334,13 @@ fn read_photos(
     query_rows(
         conn,
         &format!(
-            "SELECT Z_PK, ZIMAGELOCATION, ZIMAGEFILENAME, {}, {}, {}, {} FROM ZIMAGE",
+            "SELECT Z_PK, ZIMAGELOCATION, ZIMAGEFILENAME, {}, {}, {}, {}, {}, {} FROM ZIMAGE",
             column_or_null(&cols, "ZISTRASHED"),
             column_or_null(&cols, "ZEXP_DATE"),
             column_or_null(&cols, "ZGPSLATITUDE"),
-            column_or_null(&cols, "ZGPSLONGITUDE")
+            column_or_null(&cols, "ZGPSLONGITUDE"),
+            column_or_null(&cols, "ZWIDTH"),
+            column_or_null(&cols, "ZHEIGHT")
         ),
         |row| {
             let Some(id) = value_i64(row.get_ref(0)?) else {
@@ -329,6 +369,10 @@ fn read_photos(
                     trashed,
                     capture_time: capture_time(row.get_ref(4)?),
                     gps,
+                    frame: (
+                        value_f64(row.get_ref(7)?).unwrap_or(0.0),
+                        value_f64(row.get_ref(8)?).unwrap_or(0.0),
+                    ),
                 },
             );
             Ok(())
@@ -585,6 +629,249 @@ struct Slots {
     primaries: HashMap<i64, String>,
 }
 
+type Layer = Vec<Option<String>>;
+
+fn read_layers(conn: &Connection) -> Result<HashMap<i64, Layer>, String> {
+    let cols = table_columns(conn, "ZVARIANTLAYER");
+    let mut layers = HashMap::new();
+    if cols.is_empty() {
+        return Ok(layers);
+    }
+    let columns = EDIT_COLUMNS.map(|name| column_or_null(&cols, name));
+    query_rows(
+        conn,
+        &format!("SELECT Z_PK, {} FROM ZVARIANTLAYER", columns.join(", ")),
+        |row| {
+            if let Some(id) = value_i64(row.get_ref(0)?) {
+                let values = (1..=EDIT_COLUMNS.len())
+                    .map(|i| Ok(value_text(row.get_ref(i)?)))
+                    .collect::<rusqlite::Result<Layer>>()?;
+                layers.insert(id, values);
+            }
+            Ok(())
+        },
+    )?;
+    Ok(layers)
+}
+
+fn numbers(text: &str) -> Option<Vec<f64>> {
+    text.split([';', ',', '|'])
+        .map(|part| part.trim().parse().ok().filter(|v: &f64| v.is_finite()))
+        .collect()
+}
+
+fn is_neutral(text: &str) -> bool {
+    numbers(text).is_some_and(|n| n.iter().all(|v| *v == 0.0) || n == [0.0, 0.0, 1.0, 1.0])
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub struct Edits {
+    values: BTreeMap<String, String>,
+    file_rotation: f64,
+    frame: (f64, f64),
+}
+
+impl Edits {
+    fn of(variant: &Variant, layers: &HashMap<i64, Layer>, frame: (f64, f64)) -> Option<Self> {
+        let [combined, adjusted, default] =
+            variant.layers.map(|id| id.and_then(|id| layers.get(&id)));
+        let at = |layer: Option<&Layer>, i: usize| layer.and_then(|l| l[i].clone());
+        let values: BTreeMap<String, String> = EDIT_COLUMNS
+            .iter()
+            .enumerate()
+            .filter_map(|(i, name)| {
+                let shown = at(adjusted, i).or_else(|| at(combined, i))?;
+                let edited = match at(default, i) {
+                    Some(default) => shown != default,
+                    None => !is_neutral(&shown),
+                };
+                edited.then(|| (name.to_string(), shown))
+            })
+            .collect();
+        let rotation = EDIT_COLUMNS.iter().position(|name| *name == "ZROTATION")?;
+        (!values.is_empty()).then(|| Edits {
+            values,
+            file_rotation: at(default, rotation)
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0.0),
+            frame,
+        })
+    }
+
+    fn number(&self, name: &str) -> Option<f64> {
+        numbers(self.values.get(name)?.split('|').next()?)?
+            .first()
+            .copied()
+    }
+
+    pub fn adjustments(&self, source: &Path) -> Map<String, Value> {
+        let mut fields = Map::new();
+        for (name, key, raised, lowered, limit) in [
+            ("ZEXPOSURE", "exposure", 1.0, 1.0, 5.0),
+            ("ZBRIGHTNESS", "brightness", 0.023, 0.023, 5.0),
+            ("ZCONTRAST", "contrast", 2.25, 0.9, 100.0),
+            ("ZSATURATION", "saturation", 0.73, 0.73, 100.0),
+            ("ZHIGHLIGHTRECOVERY", "highlights", 0.5, 0.56, 100.0),
+            ("ZSHADOWRECOVERY", "shadows", 1.6, 2.3, 100.0),
+            ("ZWHITERECOVERY", "whites", 0.69, 0.44, 100.0),
+            ("ZBLACKRECOVERY", "blacks", 0.65, 0.79, 100.0),
+            ("ZCLARITY", "clarity", 0.5, 0.4, 100.0),
+            ("ZCLARITYSTRUCTURE", "structure", 1.5, 1.0, 100.0),
+            ("ZDEHAZEAMOUNT", "dehaze", 0.78, 0.78, 100.0),
+            ("ZLENSVIGNETTING", "vignetteAmount", 25.0, 25.0, 100.0),
+        ] {
+            if let Some(value) = self.number(name) {
+                let scaled = value * if value > 0.0 { raised } else { lowered };
+                let rounded = (scaled * 100.0).round() / 100.0;
+                fields.insert(key.into(), json!(rounded.clamp(-limit, limit)));
+            }
+        }
+
+        let curves: Map<String, Value> = [
+            ("ZGRADATIONCURVE", "luma"),
+            ("ZGRADATIONCURVERED", "red"),
+            ("ZGRADATIONCURVEGREEN", "green"),
+            ("ZGRADATIONCURVEBLUE", "blue"),
+        ]
+        .into_iter()
+        .filter_map(|(name, channel)| {
+            let level = |v: f64| (v * 255.0).round().clamp(0.0, 255.0);
+            let points: Vec<Value> = numbers(self.values.get(name)?)?
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|[x, y]| json!({ "x": level(*x), "y": level(*y) }))
+                .collect();
+            (points.len() > 1).then(|| (channel.to_string(), Value::Array(points)))
+        })
+        .collect();
+        if !curves.is_empty() {
+            fields.insert("curves".into(), Value::Object(curves));
+        }
+
+        if self.number("ZBWENABLED").is_some_and(|v| v != 0.0) {
+            let [red, yellow, green, cyan, blue, magenta] = [
+                "ZBWRED",
+                "ZBWYELLOW",
+                "ZBWGREEN",
+                "ZBWCYAN",
+                "ZBWBLUE",
+                "ZBWMAGENTA",
+            ]
+            .map(|name| self.number(name).unwrap_or(0.0).clamp(-100.0, 100.0));
+            fields.insert("monochromeEnabled".into(), json!(true));
+            fields.insert(
+                "monochromeMix".into(),
+                json!({
+                    "reds": red,
+                    "oranges": (red + yellow) / 2.0,
+                    "yellows": yellow,
+                    "greens": green,
+                    "aquas": cyan,
+                    "blues": blue,
+                    "purples": (blue + magenta) / 2.0,
+                    "magentas": magenta,
+                }),
+            );
+        }
+
+        if is_raw_file(source)
+            && let Some(&[red, green, blue]) = self
+                .values
+                .get("ZWHITEBALANCE")
+                .and_then(|v| numbers(v))
+                .as_deref()
+            && red.min(green).min(blue) > 0.0
+            && let Ok(bytes) = read_file_mapped(source)
+            && let Some(white_balance) = crate::decode::raw_processing::white_balance_of_gains(
+                &bytes,
+                [red as f32, green as f32, blue as f32],
+            )
+        {
+            fields.insert("whiteBalance".into(), json!(white_balance));
+        }
+        fields
+    }
+
+    pub fn geometry(&self, decoded: (u32, u32)) -> Option<Map<String, Value>> {
+        if !["ZROTATION", "ZFLIP", "ZCROP"]
+            .iter()
+            .any(|name| self.values.contains_key(*name))
+        {
+            return None;
+        }
+        let rotation = self.number("ZROTATION").unwrap_or(self.file_rotation);
+        let quarters = |degrees: f64| (degrees / 90.0).round() as i64;
+        let steps = (quarters(rotation) - quarters(self.file_rotation)).rem_euclid(4);
+        let straighten = rotation - quarters(rotation) as f64 * 90.0;
+        let flip = self.number("ZFLIP").unwrap_or(0.0) as i64;
+        let (horizontal, vertical) = (flip == 1, flip == 2);
+        let turned = |(w, h): (f64, f64), quarters: i64| {
+            if quarters.rem_euclid(2) == 1 {
+                (h, w)
+            } else {
+                (w, h)
+            }
+        };
+        let frame = turned((f64::from(decoded.0), f64::from(decoded.1)), steps);
+        let stored = if self.frame.0 > 0.0 && self.frame.1 > 0.0 {
+            self.frame
+        } else {
+            turned(frame, quarters(rotation))
+        };
+        let scale = frame.0 / turned(stored, quarters(rotation)).0;
+        let keystoned = self
+            .values
+            .keys()
+            .any(|name| name.starts_with("ZGEOMETRYKEYSTONE"));
+        let own = self
+            .values
+            .get("ZCROP")
+            .filter(|_| !keystoned)
+            .and_then(|v| numbers(v))
+            .filter(|c| c.len() == 4 && c[2] > 0.0 && c[3] > 0.0);
+        let area = match own {
+            Some(crop) => {
+                let (x, y) = (crop[0] - stored.0 / 2.0, crop[1] - stored.1 / 2.0);
+                let (sin, cos) = rotation.to_radians().sin_cos();
+                let (x, y) = (x * cos - y * sin, x * sin + y * cos);
+                let x = if horizontal { -x } else { x };
+                let y = if vertical { -y } else { y };
+                Some((x * scale, y * scale, crop[2] * scale, crop[3] * scale))
+            }
+            None if straighten != 0.0 => {
+                let (sin, cos) = straighten.to_radians().sin_cos();
+                let (sin, cos) = (sin.abs(), cos.abs());
+                let fit = (frame.0 / (frame.0 * cos + frame.1 * sin))
+                    .min(frame.1 / (frame.0 * sin + frame.1 * cos));
+                Some((0.0, 0.0, frame.0 * fit, frame.1 * fit))
+            }
+            None => None,
+        };
+        let crop = area.and_then(|(x, y, w, h)| {
+            let left = (frame.0 / 2.0 + x - w / 2.0).max(0.0);
+            let top = (frame.1 / 2.0 + y - h / 2.0).max(0.0);
+            let width = (frame.0 / 2.0 + x + w / 2.0).min(frame.0) - left;
+            let height = (frame.1 / 2.0 + y + h / 2.0).min(frame.1) - top;
+            (width >= 1.0 && height >= 1.0).then(
+                || json!({ "unit": "px", "x": left, "y": top, "width": width, "height": height }),
+            )
+        });
+        let angle = if horizontal || vertical {
+            -straighten
+        } else {
+            straighten
+        };
+        Some(Map::from_iter([
+            ("crop".to_string(), crop.unwrap_or(Value::Null)),
+            ("rotation".to_string(), json!(angle)),
+            ("orientationSteps".to_string(), json!(steps)),
+            ("flipHorizontal".to_string(), json!(horizontal)),
+            ("flipVertical".to_string(), json!(vertical)),
+        ]))
+    }
+}
+
 fn read_variants(
     conn: &Connection,
     photos: &BTreeMap<i64, Photo>,
@@ -621,6 +908,7 @@ fn read_variants(
             Ok(())
         },
     )?;
+    let layers = read_layers(conn)?;
     let mut slots = Slots::default();
     let mut trashed = 0usize;
     for (image, photo) in photos {
@@ -662,6 +950,10 @@ fn read_variants(
                 location: meta.location,
                 gps: photo.gps.clone(),
                 keywords: meta.keywords,
+                develop: variants
+                    .get(at)
+                    .and_then(|v| Edits::of(v, &layers, photo.frame))
+                    .map(Develop::CaptureOne),
                 ..SourceImage::default()
             });
             if let Some(v) = variants.get(at) {

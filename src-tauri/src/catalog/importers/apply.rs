@@ -1,5 +1,5 @@
 use super::{
-    CollectionKind, ImportDelta, ImportSource, ImportSummary, SourceApp, SourceCollection,
+    CollectionKind, Develop, ImportDelta, ImportSource, ImportSummary, SourceApp, SourceCollection,
     SourceImage, SourceKeyword, SourceRoot, linked,
 };
 use crate::catalog::index::roots;
@@ -222,10 +222,15 @@ impl Ctx {
                 alt: gps.alt.map(settle),
             }),
             keywords,
-            develop: image
-                .develop
-                .as_deref()
-                .map(|text| hash_hex(text)[..16].to_string()),
+            develop: image.develop.as_ref().map(|develop| {
+                let hash = match develop {
+                    Develop::Lightroom(text) => hash_hex(text),
+                    Develop::CaptureOne(edits) => {
+                        hash_hex(&serde_json::to_string(edits).unwrap_or_default())
+                    }
+                };
+                hash[..16].to_string()
+            }),
         }
     }
 }
@@ -346,23 +351,31 @@ fn wants_develop(
 }
 
 fn apply_develop(
-    text: &str,
+    develop: &Develop,
     image: &SourceImage,
     source: &Path,
     metadata: &mut ImageMetadata,
 ) -> bool {
-    let Ok(preset) = convert_xmp_to_preset(text) else {
-        return false;
-    };
-    let Value::Object(mut fields) = preset.adjustments else {
-        return false;
+    let mut fields = match develop {
+        Develop::Lightroom(text) => match convert_xmp_to_preset(text).map(|p| p.adjustments) {
+            Ok(Value::Object(fields)) => fields,
+            _ => return false,
+        },
+        Develop::CaptureOne(edits) => edits.adjustments(source),
     };
     let settings = crate::catalog::index::current_settings();
     if let Some((size, exif)) = crate::decode::image_loader::still_frame(source, &settings)
-        && let Some(geometry) =
-            super::lightroom::develop_geometry(text, image.orientation.as_deref(), exif, size)
+        && let Some(geometry) = match develop {
+            Develop::Lightroom(text) => {
+                super::lightroom::develop_geometry(text, image.orientation.as_deref(), exif, size)
+            }
+            Develop::CaptureOne(edits) => edits.geometry(size),
+        }
     {
         fields.extend(geometry);
+    }
+    if fields.is_empty() {
+        return false;
     }
     match &mut metadata.adjustments {
         Value::Object(existing) => existing.extend(fields),
@@ -441,11 +454,7 @@ fn sync_photo(
         ),
     };
     let base = work.base.map(|row| &row.value);
-    let develop = work
-        .image
-        .develop
-        .as_deref()
-        .filter(|_| ctx.start_from_edits);
+    let develop = work.image.develop.as_ref().filter(|_| ctx.start_from_edits);
     let existing = sidecar_path.exists();
     let mut probe = sidecar::load_sidecar(&sidecar_path);
     let planned = merge_values(&work.values, base.map(|b| &b.values), &mut probe, paths);
@@ -479,10 +488,10 @@ fn sync_photo(
             metadata.adjustments = seed;
         }
         updates = merge_values(&work.values, base.map(|b| &b.values), metadata, paths);
-        if let Some(text) = develop
+        if let Some(develop) = develop
             && wants_develop(&work.values, base, metadata, source)
         {
-            developed = apply_develop(text, work.image, source, metadata);
+            developed = apply_develop(develop, work.image, source, metadata);
         }
     })
     .map_err(|e| format!("{}: {}", sidecar_path.display(), e))?;

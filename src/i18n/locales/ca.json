@@ -1321,7 +1321,8 @@
       "trashFailed": "No s'ha pogut moure a la paperera d'Immich: {{error}}",
       "uploaded": "Pujades a Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} ja és a Immich amb altres edicions. Aquestes es mantenen i les teves es desen com a còpia virtual."
-    }
+    },
+    "uploadAlbum": "Puja a Immich"
   },
   "library": {
     "aiJobs": {
@@ -1884,7 +1885,9 @@
       "synced_many": "{{count}} canvis de {{name}} aplicats",
       "synced_other": "{{count}} canvis de {{name}} aplicats",
       "keepSynced": "Mantén sincronitzat amb Lightroom",
-      "keepSyncedTooltip": "RapidRAW recull els canvis d’aquest catàleg sempre que Lightroom el té tancat. Amb el connector de RapidRAW a Lightroom, els canvis fets aquí també tornen al catàleg."
+      "keepSyncedTooltip": "RapidRAW recull els canvis d’aquest catàleg sempre que Lightroom el té tancat. Amb el connector de RapidRAW a Lightroom, els canvis fets aquí també tornen al catàleg.",
+      "startFromCaptureOneEdits": "Parteix de les edicions de Capture One",
+      "startFromCaptureOneEditsTooltip": "Les fotos encara no editades a RapidRAW parteixen de les edicions de Capture One, inclosos el retall i l’adreçament, amb un aspecte aproximat. Les capes, les màscares, l’editor de color, el balanç de color, els nivells, la correcció de perspectiva i les correccions d’objectiu no es traslladen."
     },
     "navigator": {
       "sections": {

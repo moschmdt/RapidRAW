@@ -1474,7 +1474,8 @@
       "trashFailed": "تعذّر النقل إلى سلة Immich: {{error}}",
       "uploaded": "تم الرفع إلى Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} موجود في Immich مع تعديلات أخرى. تبقى تلك التعديلات، وتُحفظ تعديلاتك كنسخة افتراضية."
-    }
+    },
+    "uploadAlbum": "الرفع إلى Immich"
   },
   "library": {
     "aiJobs": {
@@ -2088,7 +2089,9 @@
       "synced_many": "تم تطبيق {{count}} تغييرًا من {{name}}",
       "synced_other": "تم تطبيق {{count}} تغيير من {{name}}",
       "keepSynced": "المزامنة المستمرة مع Lightroom",
-      "keepSyncedTooltip": "يقرأ RapidRAW تغييرات هذا الكتالوج كلما كان مغلقًا في Lightroom. ومع إضافة RapidRAW في Lightroom، تُرسل التغييرات التي تُجرى هنا إلى الكتالوج أيضًا."
+      "keepSyncedTooltip": "يقرأ RapidRAW تغييرات هذا الكتالوج كلما كان مغلقًا في Lightroom. ومع إضافة RapidRAW في Lightroom، تُرسل التغييرات التي تُجرى هنا إلى الكتالوج أيضًا.",
+      "startFromCaptureOneEdits": "البدء من تعديلات Capture One",
+      "startFromCaptureOneEditsTooltip": "تبدأ الصور التي لم تُعدَّل بعد في RapidRAW من تعديلاتها في Capture One، بما في ذلك القص والتسوية، بمظهر مقارب. لا تُنقل الطبقات والأقنعة ومحرر الألوان وتوازن الألوان والمستويات وتصحيح المنظور وتصحيحات العدسة."
     },
     "navigator": {
       "sections": {

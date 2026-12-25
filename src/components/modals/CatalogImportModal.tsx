@@ -213,6 +213,15 @@ export default function CatalogImportModal() {
               )}
             </div>
 
+            {app === 'captureone' && (
+              <Switch
+                checked={startFromEdits}
+                onChange={setStartFromEdits}
+                label={t('library.importCatalog.startFromCaptureOneEdits')}
+                tooltip={t('library.importCatalog.startFromCaptureOneEditsTooltip')}
+              />
+            )}
+
             {app === 'lightroom' && (
               <>
                 <Switch

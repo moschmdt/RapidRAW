@@ -1372,7 +1372,8 @@
       "trashFailed": "Не вдалося перемістити до кошика Immich: {{error}}",
       "uploaded": "Вивантажено в Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} уже є в Immich з іншими редагуваннями. Вони залишаються, а ваші редагування збережено як віртуальну копію."
-    }
+    },
+    "uploadAlbum": "Вивантажити в Immich"
   },
   "library": {
     "aiJobs": {
@@ -1952,7 +1953,9 @@
       "synced_many": "Застосовано {{count}} змін з {{name}}",
       "synced_other": "Застосовано {{count}} зміни з {{name}}",
       "keepSynced": "Синхронізувати з Lightroom",
-      "keepSyncedTooltip": "RapidRAW підхоплює зміни цього каталогу, коли його закрито в Lightroom. З плагіном RapidRAW у Lightroom зміни, зроблені тут, теж повертаються до каталогу."
+      "keepSyncedTooltip": "RapidRAW підхоплює зміни цього каталогу, коли його закрито в Lightroom. З плагіном RapidRAW у Lightroom зміни, зроблені тут, теж повертаються до каталогу.",
+      "startFromCaptureOneEdits": "Почати з правок Capture One",
+      "startFromCaptureOneEditsTooltip": "Фото, ще не змінені в RapidRAW, починають із правок Capture One, включно з кадруванням і вирівнюванням; вигляд передається приблизно. Шари, маски, редактор кольорів, баланс кольорів, рівні, корекція перспективи та об’єктива не переносяться."
     },
     "navigator": {
       "sections": {

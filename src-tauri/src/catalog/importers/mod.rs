@@ -93,6 +93,12 @@ pub struct SourceRoot {
     pub name: String,
 }
 
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+pub enum Develop {
+    Lightroom(String),
+    CaptureOne(captureone::Edits),
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct SourceImage {
@@ -112,7 +118,7 @@ pub struct SourceImage {
     pub location: Option<Location>,
     pub gps: Option<Gps>,
     pub keywords: Vec<String>,
-    pub develop: Option<String>,
+    pub develop: Option<Develop>,
     pub orientation: Option<String>,
 }
 

@@ -1372,7 +1372,8 @@
       "trashFailed": "Nie udało się przenieść do kosza Immich: {{error}}",
       "uploaded": "Przesłano do Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} jest już w Immich z innymi edycjami. Pozostają one bez zmian, a Twoje edycje są zachowane jako kopia wirtualna."
-    }
+    },
+    "uploadAlbum": "Prześlij do Immich"
   },
   "library": {
     "aiJobs": {
@@ -1952,7 +1953,9 @@
       "synced_many": "Zastosowano {{count}} zmian z {{name}}",
       "synced_other": "Zastosowano {{count}} zmiany z {{name}}",
       "keepSynced": "Synchronizuj z Lightroomem",
-      "keepSyncedTooltip": "RapidRAW pobiera zmiany z tego katalogu, gdy tylko Lightroom ma go zamkniętego. Z wtyczką RapidRAW w Lightroomie zmiany wprowadzone tutaj również wracają do katalogu."
+      "keepSyncedTooltip": "RapidRAW pobiera zmiany z tego katalogu, gdy tylko Lightroom ma go zamkniętego. Z wtyczką RapidRAW w Lightroomie zmiany wprowadzone tutaj również wracają do katalogu.",
+      "startFromCaptureOneEdits": "Zacznij od edycji z Capture One",
+      "startFromCaptureOneEditsTooltip": "Zdjęcia nieedytowane jeszcze w RapidRAW zaczynają od edycji z Capture One, w tym kadrowania i prostowania, z przybliżonym wyglądem. Warstwy, maski, edytor kolorów, balans kolorów, poziomy, korekcja perspektywy i korekcje obiektywu nie są przenoszone."
     },
     "navigator": {
       "sections": {

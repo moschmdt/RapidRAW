@@ -1270,7 +1270,8 @@
       "trashFailed": "Verplaatsen naar de prullenbak van Immich mislukt: {{error}}",
       "uploaded": "Geüpload naar Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} staat al in Immich met andere bewerkingen. Die blijven, en jouw bewerkingen worden als virtuele kopie bewaard."
-    }
+    },
+    "uploadAlbum": "Uploaden naar Immich"
   },
   "library": {
     "aiJobs": {
@@ -1816,7 +1817,9 @@
       "synced_one": "{{count}} wijziging uit {{name}} toegepast",
       "synced_other": "{{count}} wijzigingen uit {{name}} toegepast",
       "keepSynced": "Gesynchroniseerd houden met Lightroom",
-      "keepSyncedTooltip": "RapidRAW neemt wijzigingen in deze catalogus over zodra Lightroom hem gesloten heeft. Met de RapidRAW-plug-in in Lightroom gaan wijzigingen van hier ook terug naar de catalogus."
+      "keepSyncedTooltip": "RapidRAW neemt wijzigingen in deze catalogus over zodra Lightroom hem gesloten heeft. Met de RapidRAW-plug-in in Lightroom gaan wijzigingen van hier ook terug naar de catalogus.",
+      "startFromCaptureOneEdits": "Beginnen vanaf Capture One-bewerkingen",
+      "startFromCaptureOneEditsTooltip": "Foto’s die nog niet in RapidRAW zijn bewerkt, beginnen met hun Capture One-bewerkingen, inclusief uitsnijden en rechtzetten. Het uiterlijk is bij benadering. Lagen, maskers, de kleureditor, kleurbalans, niveaus, keystonecorrectie en lenscorrecties worden niet overgenomen."
     },
     "navigator": {
       "sections": {

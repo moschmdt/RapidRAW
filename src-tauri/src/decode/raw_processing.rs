@@ -715,6 +715,19 @@ pub fn read_as_shot(file_bytes: &[u8]) -> Option<AsShot> {
     })
 }
 
+pub fn white_balance_of_gains(file_bytes: &[u8], gains: [f32; 3]) -> Option<WhiteBalance> {
+    catch_unwind(AssertUnwindSafe(|| {
+        let source = RawSource::new_from_slice(file_bytes);
+        let mut raw_image = rawler::get_decoder(&source)
+            .ok()?
+            .raw_image(&source, &RawDecodeParams::default(), true)
+            .ok()?;
+        raw_image.wb_coeffs[..3].copy_from_slice(&gains);
+        as_shot_color(&raw_image).map(|(white_balance, _)| white_balance.clamped())
+    }))
+    .ok()?
+}
+
 fn camera_neutral(raw_image: &RawImage) -> [f32; 4] {
     if raw_image.wb_coeffs[0].is_nan() {
         [1.0; 4]

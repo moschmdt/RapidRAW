@@ -1372,7 +1372,8 @@
       "trashFailed": "Přesun do koše Immiche se nezdařil: {{error}}",
       "uploaded": "Nahráno do Immiche: {{number}}",
       "uploadKeptCopy": "{{fileName}} už je v Immichi s jinými úpravami. Ty zůstanou a vaše úpravy se uloží jako virtuální kopie."
-    }
+    },
+    "uploadAlbum": "Nahrát do Immiche"
   },
   "library": {
     "aiJobs": {
@@ -1952,7 +1953,9 @@
       "synced_many": "{{count}} změny z {{name}} použito",
       "synced_other": "{{count}} změn z {{name}} použito",
       "keepSynced": "Udržovat synchronizaci s Lightroomem",
-      "keepSyncedTooltip": "RapidRAW načte změny tohoto katalogu, kdykoli ho má Lightroom zavřený. S pluginem RapidRAW v Lightroomu se změny provedené zde vracejí i do katalogu."
+      "keepSyncedTooltip": "RapidRAW načte změny tohoto katalogu, kdykoli ho má Lightroom zavřený. S pluginem RapidRAW v Lightroomu se změny provedené zde vracejí i do katalogu.",
+      "startFromCaptureOneEdits": "Začít z úprav Capture One",
+      "startFromCaptureOneEditsTooltip": "Fotky, které ještě nebyly upraveny v RapidRAW, začnou z úprav z Capture One včetně oříznutí a narovnání, s přibližným vzhledem. Vrstvy, masky, editor barev, vyvážení barev, úrovně, korekce perspektivy a korekce objektivu se nepřenesou."
     },
     "navigator": {
       "sections": {

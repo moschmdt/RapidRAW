@@ -1270,7 +1270,8 @@
       "trashFailed": "Could not move to Immich's trash: {{error}}",
       "uploaded": "Uploaded to Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} is already in Immich with other edits. Those stay, and your edits are kept as a virtual copy."
-    }
+    },
+    "uploadAlbum": "Upload to Immich"
   },
   "library": {
     "aiJobs": {
@@ -1816,7 +1817,9 @@
       "synced_one": "{{count}} change from {{name}} applied",
       "synced_other": "{{count}} changes from {{name}} applied",
       "keepSynced": "Keep in sync with Lightroom",
-      "keepSyncedTooltip": "RapidRAW picks up changes to this catalog whenever Lightroom has it closed. With the RapidRAW plugin in Lightroom, changes made here go back to the catalog too."
+      "keepSyncedTooltip": "RapidRAW picks up changes to this catalog whenever Lightroom has it closed. With the RapidRAW plugin in Lightroom, changes made here go back to the catalog too.",
+      "startFromCaptureOneEdits": "Start from Capture One's edits",
+      "startFromCaptureOneEditsTooltip": "Photos not yet edited in RapidRAW start from their Capture One edits, including crop and straighten. The look is approximate. Layers, masks, the Color Editor, color balance, levels, keystone and lens corrections don't carry over."
     },
     "navigator": {
       "sections": {

@@ -1270,7 +1270,8 @@
       "trashFailed": "Immich 휴지통으로 이동하지 못했습니다: {{error}}",
       "uploaded": "Immich에 업로드됨: {{number}}",
       "uploadKeptCopy": "{{fileName}}은(는) 이미 다른 편집 내용으로 Immich에 있습니다. 해당 편집은 유지되고, 내 편집은 가상 복사본으로 보관됩니다."
-    }
+    },
+    "uploadAlbum": "Immich에 업로드"
   },
   "library": {
     "aiJobs": {
@@ -1809,7 +1810,9 @@
       "showPhotos": "사진 보기",
       "synced_other": "{{name}}에서 변경 사항 {{count}}개를 적용했습니다",
       "keepSynced": "Lightroom과 계속 동기화",
-      "keepSyncedTooltip": "Lightroom에서 이 카탈로그가 닫혀 있을 때마다 RapidRAW가 변경 사항을 가져옵니다. Lightroom에 RapidRAW 플러그인을 설치하면 여기서 한 변경도 카탈로그로 돌아갑니다."
+      "keepSyncedTooltip": "Lightroom에서 이 카탈로그가 닫혀 있을 때마다 RapidRAW가 변경 사항을 가져옵니다. Lightroom에 RapidRAW 플러그인을 설치하면 여기서 한 변경도 카탈로그로 돌아갑니다.",
+      "startFromCaptureOneEdits": "Capture One 편집에서 시작",
+      "startFromCaptureOneEditsTooltip": "RapidRAW에서 아직 편집하지 않은 사진은 자르기와 수평 맞추기를 포함한 Capture One 편집에서 시작합니다. 결과는 원본과 비슷한 수준입니다. 레이어, 마스크, 색상 편집기, 색상 균형, 레벨, 키스톤 보정, 렌즈 보정은 옮겨지지 않습니다."
     },
     "navigator": {
       "sections": {

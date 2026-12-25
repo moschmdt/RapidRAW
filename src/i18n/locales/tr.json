@@ -1270,7 +1270,8 @@
       "trashFailed": "Immich çöp kutusuna taşınamadı: {{error}}",
       "uploaded": "Immich'e yüklendi: {{number}}",
       "uploadKeptCopy": "{{fileName}} zaten Immich'te başka düzenlemelerle bulunuyor. Onlar kalır, sizin düzenlemeleriniz sanal kopya olarak saklanır."
-    }
+    },
+    "uploadAlbum": "Immich'e yükle"
   },
   "library": {
     "aiJobs": {
@@ -1816,7 +1817,9 @@
       "synced_one": "{{name}} kaynağından {{count}} değişiklik uygulandı",
       "synced_other": "{{name}} kaynağından {{count}} değişiklik uygulandı",
       "keepSynced": "Lightroom ile eşitlenmiş tut",
-      "keepSyncedTooltip": "RapidRAW, Lightroom bu kataloğu kapattığında katalogdaki değişiklikleri alır. Lightroom'daki RapidRAW eklentisiyle burada yapılan değişiklikler de kataloğa geri yazılır."
+      "keepSyncedTooltip": "RapidRAW, Lightroom bu kataloğu kapattığında katalogdaki değişiklikleri alır. Lightroom'daki RapidRAW eklentisiyle burada yapılan değişiklikler de kataloğa geri yazılır.",
+      "startFromCaptureOneEdits": "Capture One düzenlemeleriyle başla",
+      "startFromCaptureOneEditsTooltip": "RapidRAW'da henüz düzenlenmemiş fotoğraflar, kırpma ve düzleştirme dahil Capture One düzenlemeleriyle başlar; görünüm yaklaşıktır. Katmanlar, maskeler, renk düzenleyici, renk dengesi, seviyeler, perspektif düzeltme ve lens düzeltmeleri aktarılmaz."
     },
     "navigator": {
       "sections": {

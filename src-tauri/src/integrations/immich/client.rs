@@ -88,6 +88,17 @@ pub struct TimelineMonth {
     pub count: u64,
 }
 
+#[derive(Deserialize)]
+struct UploadCheck {
+    results: Vec<UploadCheckResult>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UploadCheckResult {
+    asset_id: Option<String>,
+}
+
 #[derive(Deserialize, Debug, Clone)]
 pub struct UploadResult {
     #[serde(deserialize_with = "asset_id")]
@@ -435,6 +446,21 @@ impl ImmichClient {
             )),
             _ => Ok(()),
         }
+    }
+
+    pub async fn uploaded_asset(&self, sha1: &str) -> Result<Option<String>, String> {
+        let check: UploadCheck = self
+            .json(
+                self.request(Method::POST, "/assets/bulk-upload-check")
+                    .json(&json!({ "assets": [{ "id": sha1, "checksum": sha1 }] })),
+                "upload check",
+            )
+            .await?;
+        Ok(check
+            .results
+            .into_iter()
+            .find_map(|result| result.asset_id)
+            .filter(|id| is_asset_id(id)))
     }
 
     pub async fn upload(

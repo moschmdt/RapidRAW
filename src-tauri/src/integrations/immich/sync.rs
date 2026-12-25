@@ -22,6 +22,14 @@ struct SyncState {
     local_hash: Option<String>,
     remote_updated_at: Option<String>,
     shared_by_others: bool,
+    uploaded: Option<UploadedEdits>,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct UploadedEdits {
+    local_hash: String,
+    remote_updated_at: Option<String>,
 }
 
 #[derive(Serialize, Clone, Copy, PartialEq, Default)]
@@ -288,23 +296,50 @@ pub async fn adopt_upload(
     } else {
         None
     };
-    match (local, remote) {
-        (Some(local), Some(remote))
-            if !is_blank(&remote.value) && remote.value != local && !is_video_file(target) =>
+    let Some(local) = local else {
+        return pull(app_handle, client, asset_id, target).await;
+    };
+    let state = load_state(target);
+    let local_hash = fingerprint(&local);
+    if duplicate
+        && let Some(uploaded) = &state.uploaded
+        && uploaded.local_hash == local_hash
+    {
+        return pull(app_handle, client, asset_id, target).await;
+    }
+    let untouched_in_immich = local_changes(target, &state).is_none()
+        && state.uploaded.is_some_and(|uploaded| {
+            uploaded.remote_updated_at.is_some()
+                && uploaded.remote_updated_at == remote.as_ref().map(|r| r.updated_at.clone())
+        });
+    let remote_updated_at = match remote {
+        Some(remote)
+            if !untouched_in_immich
+                && !is_blank(&remote.value)
+                && remote.value != local
+                && !is_video_file(target) =>
         {
             let file_name = write_virtual_copy(target, &local)?;
             let _ = app_handle.emit(
                 "immich-upload-kept-copy",
                 json!({ "path": target, "fileName": file_name }),
             );
-            pull(app_handle, client, asset_id, target).await
+            pull(app_handle, client, asset_id, target).await?;
+            None
         }
-        (Some(_), _) => {
+        _ => {
             fs::copy(local_sidecar, sidecar_of(target)).map_err(|e| e.to_string())?;
-            push(app_handle, client, asset_id, target).await.map(|_| ())
+            push(app_handle, client, asset_id, target).await?;
+            load_state(target).remote_updated_at
         }
-        (None, _) => pull(app_handle, client, asset_id, target).await,
-    }
+    };
+    let mut state = load_state(target);
+    state.uploaded = Some(UploadedEdits {
+        local_hash,
+        remote_updated_at,
+    });
+    save_state(target, &state);
+    Ok(())
 }
 
 pub async fn push(

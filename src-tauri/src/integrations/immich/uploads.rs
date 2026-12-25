@@ -349,12 +349,26 @@ async fn upload_original(
     session: &Session,
     source: &Path,
 ) -> Result<String, String> {
-    let modified = file_time(source);
-    let uploaded = session
+    let path = source.to_path_buf();
+    let checksum = tauri::async_runtime::spawn_blocking(move || super::files::sha1_file(&path))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("Cannot read '{}': {e}", source.display()))?;
+    let known = session
         .client
-        .upload(source, &modified, &modified, |_, _| {})
+        .uploaded_asset(&hex::encode(checksum))
         .await?;
-    let id = uploaded.id;
+    let (id, duplicate) = match known {
+        Some(id) => (id, true),
+        None => {
+            let modified = file_time(source);
+            let uploaded = session
+                .client
+                .upload(source, &modified, &modified, |_, _| {})
+                .await?;
+            (uploaded.id, uploaded.status == "duplicate")
+        }
+    };
 
     let file_name = source.file_name().ok_or("Invalid file name")?;
     let target = session.cache_dir.join(&id).join(file_name);
@@ -377,7 +391,7 @@ async fn upload_original(
         &id,
         &target,
         &crate::metadata::sidecar::get_primary_sidecar_path(source),
-        uploaded.status == "duplicate",
+        duplicate,
     )
     .await?;
     Ok(id)

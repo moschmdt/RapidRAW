@@ -1,7 +1,7 @@
 use super::lua::{self, Lua, format_number};
 use super::smart::{self, EvalImage};
 use super::{
-    CollectionKind, Gps, ImportSource, Location, SourceApp, SourceCollection, SourceImage,
+    CollectionKind, Develop, Gps, ImportSource, Location, SourceApp, SourceCollection, SourceImage,
     SourceKeyword, SourceRoot, column_or_null, last_component, native_path, normalize_capture_time,
     open_copies, query_rows, sibling_with_suffix, table_columns, value_f64, value_i64, value_text,
 };
@@ -723,7 +723,7 @@ pub(crate) fn read_catalog(
                     {
                         extras[i].edited = true;
                         if let Some(text) = decode_text(row.get_ref(1)?) {
-                            source.images[i].develop = develop_xmp(&text);
+                            source.images[i].develop = develop_xmp(&text).map(Develop::Lightroom);
                         }
                     }
                     Ok(())

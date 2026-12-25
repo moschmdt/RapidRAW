@@ -1270,7 +1270,8 @@
       "trashFailed": "Không chuyển được vào thùng rác của Immich: {{error}}",
       "uploaded": "Đã tải lên Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} đã có trên Immich với chỉnh sửa khác. Bản đó được giữ, chỉnh sửa của bạn được giữ thành bản sao ảo."
-    }
+    },
+    "uploadAlbum": "Tải lên Immich"
   },
   "library": {
     "aiJobs": {
@@ -1809,7 +1810,9 @@
       "showPhotos": "Hiện ảnh",
       "synced_other": "Đã áp dụng {{count}} thay đổi từ {{name}}",
       "keepSynced": "Giữ đồng bộ với Lightroom",
-      "keepSyncedTooltip": "RapidRAW nhận các thay đổi của danh mục này mỗi khi Lightroom đã đóng nó. Khi cài plugin RapidRAW trong Lightroom, các thay đổi ở đây cũng được gửi về danh mục."
+      "keepSyncedTooltip": "RapidRAW nhận các thay đổi của danh mục này mỗi khi Lightroom đã đóng nó. Khi cài plugin RapidRAW trong Lightroom, các thay đổi ở đây cũng được gửi về danh mục.",
+      "startFromCaptureOneEdits": "Bắt đầu từ chỉnh sửa của Capture One",
+      "startFromCaptureOneEditsTooltip": "Ảnh chưa chỉnh trong RapidRAW sẽ bắt đầu từ chỉnh sửa của Capture One, gồm cả cắt và cân thẳng, với diện mạo gần đúng. Lớp, mask, trình chỉnh màu, cân bằng màu, levels, sửa phối cảnh và sửa lỗi ống kính không được chuyển sang."
     },
     "navigator": {
       "sections": {

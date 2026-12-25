@@ -1321,7 +1321,8 @@
       "trashFailed": "Impossibile spostare nel cestino di Immich: {{error}}",
       "uploaded": "Caricate su Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} è già in Immich con altre modifiche. Quelle restano e le tue vengono conservate come copia virtuale."
-    }
+    },
+    "uploadAlbum": "Carica su Immich"
   },
   "library": {
     "aiJobs": {
@@ -1884,7 +1885,9 @@
       "synced_many": "{{count}} modifiche da {{name}} applicate",
       "synced_other": "{{count}} modifiche da {{name}} applicate",
       "keepSynced": "Mantieni sincronizzato con Lightroom",
-      "keepSyncedTooltip": "RapidRAW acquisisce le modifiche a questo catalogo ogni volta che Lightroom lo ha chiuso. Con il plug-in RapidRAW in Lightroom, anche le modifiche fatte qui tornano nel catalogo."
+      "keepSyncedTooltip": "RapidRAW acquisisce le modifiche a questo catalogo ogni volta che Lightroom lo ha chiuso. Con il plug-in RapidRAW in Lightroom, anche le modifiche fatte qui tornano nel catalogo.",
+      "startFromCaptureOneEdits": "Parti dalle modifiche di Capture One",
+      "startFromCaptureOneEditsTooltip": "Le foto non ancora modificate in RapidRAW partono dalle modifiche di Capture One, inclusi ritaglio e raddrizzamento, con un aspetto approssimativo. Livelli di regolazione, maschere, editor colore, bilanciamento colore, livelli tonali, correzione trapezoidale e correzioni dell’obiettivo non vengono trasferiti."
     },
     "navigator": {
       "sections": {

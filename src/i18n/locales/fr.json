@@ -1321,7 +1321,8 @@
       "trashFailed": "Impossible de déplacer vers la corbeille d'Immich : {{error}}",
       "uploaded": "Envoyées vers Immich : {{number}}",
       "uploadKeptCopy": "{{fileName}} est déjà dans Immich avec d'autres retouches. Elles sont conservées, et les vôtres sont gardées comme copie virtuelle."
-    }
+    },
+    "uploadAlbum": "Envoyer vers Immich"
   },
   "library": {
     "aiJobs": {
@@ -1884,7 +1885,9 @@
       "synced_many": "{{count}} modifications de {{name}} appliquées",
       "synced_other": "{{count}} modifications de {{name}} appliquées",
       "keepSynced": "Garder synchronisé avec Lightroom",
-      "keepSyncedTooltip": "RapidRAW reprend les modifications de ce catalogue dès que Lightroom l’a fermé. Avec le module RapidRAW dans Lightroom, les modifications faites ici reviennent aussi dans le catalogue."
+      "keepSyncedTooltip": "RapidRAW reprend les modifications de ce catalogue dès que Lightroom l’a fermé. Avec le module RapidRAW dans Lightroom, les modifications faites ici reviennent aussi dans le catalogue.",
+      "startFromCaptureOneEdits": "Partir des retouches de Capture One",
+      "startFromCaptureOneEditsTooltip": "Les photos pas encore retouchées dans RapidRAW partent de leurs retouches Capture One, recadrage et redressement compris, avec un rendu approché. Les calques, les masques, l’éditeur de couleurs, la balance des couleurs, les niveaux, la correction trapézoïdale et les corrections d’objectif ne sont pas repris."
     },
     "navigator": {
       "sections": {

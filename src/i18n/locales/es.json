@@ -1321,7 +1321,8 @@
       "trashFailed": "No se pudo mover a la papelera de Immich: {{error}}",
       "uploaded": "Subidas a Immich: {{number}}",
       "uploadKeptCopy": "{{fileName}} ya está en Immich con otras ediciones. Esas se mantienen y tus ediciones se guardan como copia virtual."
-    }
+    },
+    "uploadAlbum": "Subir a Immich"
   },
   "library": {
     "aiJobs": {
@@ -1884,7 +1885,9 @@
       "synced_many": "{{count}} cambios de {{name}} aplicados",
       "synced_other": "{{count}} cambios de {{name}} aplicados",
       "keepSynced": "Mantener sincronizado con Lightroom",
-      "keepSyncedTooltip": "RapidRAW recoge los cambios de este catálogo siempre que Lightroom lo tenga cerrado. Con el complemento de RapidRAW en Lightroom, los cambios hechos aquí también vuelven al catálogo."
+      "keepSyncedTooltip": "RapidRAW recoge los cambios de este catálogo siempre que Lightroom lo tenga cerrado. Con el complemento de RapidRAW en Lightroom, los cambios hechos aquí también vuelven al catálogo.",
+      "startFromCaptureOneEdits": "Partir de las ediciones de Capture One",
+      "startFromCaptureOneEditsTooltip": "Las fotos aún no editadas en RapidRAW parten de sus ediciones de Capture One, incluidos el recorte y el enderezado, con un aspecto aproximado. Las capas, las máscaras, el editor de color, el balance de color, los niveles, la corrección trapezoidal y las correcciones de objetivo no se trasladan."
     },
     "navigator": {
       "sections": {
